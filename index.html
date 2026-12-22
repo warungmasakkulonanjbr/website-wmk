@@ -796,9 +796,10 @@ footer p {
 
 @media(max-width: 700px) {
   .navbar {
-    padding: 10px 4%;
-    gap: 8px;
-  }
+  padding: 10px 4%;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 
   .logo-wmk {
     width: 43px;
@@ -818,12 +819,22 @@ footer p {
   }
 
   .nav-links {
-    gap: 8px;
-  }
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
 
-  .nav-links a {
-    display: none;
-  }
+.nav-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
 
   .nav-icon {
     width: 35px;
@@ -906,10 +917,39 @@ footer p {
     grid-column: auto;
   }
 
-  .location-inner {
-    align-items: flex-start;
-    flex-direction: column;
-  }
+  .container {
+  width: 92%;
+}
+
+.section-heading h2 {
+  font-size: 25px;
+}
+
+.menu-card {
+  min-width: 0;
+}
+
+.menu-info h3 {
+  line-height: 1.4;
+}
+
+.menu-bottom {
+  flex-wrap: wrap;
+}
+
+.add-btn {
+  min-height: 38px;
+}
+
+.cart-item {
+  flex-wrap: wrap;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  font-size: 16px;
+}
 }
 
 @media(max-width: 370px) {
