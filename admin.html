@@ -561,46 +561,6 @@ async function loadSalesChart() {
   });
 }
 
-  const startDate = monthStart(startYear, startMonth);
-  const endDate = monthStart(endYear, endMonth);
-
-  const { data, error } = await db
-    .from("wmk_orders")
-    .select("created_at, total, status")
-    .gte("created_at", startDate.toISOString())
-    .lt("created_at", endDate.toISOString());
-
-  if (error) {
-    console.error("Gagal memuat grafik:", error.message);
-    return;
-  }
-
-  // Membuat daftar 12 bulan
-  const labels = [];
-  const monthKeys = [];
-  const revenues = Array(12).fill(0);
-
-  for (let i = 0; i < 12; i++) {
-    const date = new Date(
-      Date.UTC(startYear, startMonth - 1 + i, 1)
-    );
-
-    const year = date.getUTCFullYear();
-    const month = date.getUTCMonth() + 1;
-
-    monthKeys.push(
-      `${year}-${String(month).padStart(2, "0")}`
-    );
-
-    labels.push(
-      new Intl.DateTimeFormat("id-ID", {
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC"
-      }).format(date)
-    );
-  }
-
   // Menghitung omzet pesanan yang selesai
   (data || []).forEach(order => {
     if (order.status !== "Selesai") return;
