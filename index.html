@@ -1640,11 +1640,123 @@ function goToCart() {
 
 /* CHECKOUT WHATSAPP */
 
-function checkout() {
+async function checkout() {
   if (cart.length === 0) {
     alert("Keranjang masih kosong. Silakan pilih menu terlebih dahulu.");
     return;
   }
+
+  const customer = document.getElementById("customer").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const orderType = document.getElementById("order-type").value;
+  const payment = document.getElementById("payment").value;
+  const notes = document.getElementById("notes").value.trim();
+
+  if (!customer) {
+    alert("Silakan isi nama pelanggan.");
+    document.getElementById("customer").focus();
+    return;
+  }
+
+  if (!/^62\d{8,13}$/.test(WHATSAPP_NUMBER)) {
+    alert("Nomor WhatsApp warung belum dikonfigurasi.");
+    return;
+  }
+
+  const button = document.querySelector(".checkout-btn");
+
+  if (button.disabled) return;
+
+  button.disabled = true;
+  button.textContent = "MENYIMPAN PESANAN...";
+
+  // Membuka tab WhatsApp saat masih dalam interaksi klik,
+  // agar tidak mudah diblokir browser setelah proses database.
+  const whatsappWindow = window.open("about:blank", "_blank");
+
+  try {
+    const orderItems = cart.map(item => ({
+      item_name: item.name,
+      quantity: item.qty,
+      price: item.price
+    }));
+
+    const response = await fetch(
+  `${SUPABASE_URL}/rest/v1/rpc/create_wmk_order`,
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`
+    },
+    body: JSON.stringify({
+      p_customer_name: customer,
+      p_phone: phone,
+      p_order_type: orderType,
+      p_payment_method: payment,
+      p_notes: notes,
+      p_items: orderItems
+    })
+  }
+);
+
+if (!response.ok) {
+  throw new Error(await response.text());
+}
+
+const orderNumber = await response.json();
+
+    const total = cart.reduce(
+      (sum, item) => sum + item.price * item.qty, 0
+    );
+
+    let message =
+      "HALO WARUNG MASAK KULONAN!\n" +
+      "Saya ingin melakukan pemesanan:\n\n" +
+      `Nomor Pesanan: ${orderNumber}\n\n`;
+
+    cart.forEach((item, index) => {
+      message +=
+        `${index + 1}. ${item.name} x ${item.qty} = ` +
+        `${rupiah(item.price * item.qty)}\n`;
+    });
+
+    message +=
+      `\nTOTAL: ${rupiah(total)}` +
+      `\n\nNama: ${customer}` +
+      `\nNomor HP: ${phone || "-"}` +
+      `\nJenis pesanan: ${orderType}` +
+      `\nPembayaran: ${payment}` +
+      `\nCatatan: ${notes || "-"}` +
+      "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
+
+    const url =
+      `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+
+    if (whatsappWindow) {
+      whatsappWindow.location.href = url;
+    } else {
+      window.location.href = url;
+    }
+
+  } catch (error) {
+    console.error("Gagal menyimpan pesanan:", error);
+
+    if (whatsappWindow) {
+      whatsappWindow.close();
+    }
+
+    alert(
+      "Pesanan belum berhasil disimpan ke database. " +
+      "Silakan coba kembali. Detail: " + error.message
+    );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "PESAN SEKARANG MELALUI WHATSAPP";
+  }
+}
 
   const customer = document.getElementById("customer").value.trim();
   const phone = document.getElementById("phone").value.trim();
