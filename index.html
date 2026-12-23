@@ -1637,6 +1637,9 @@ function goToCart() {
 
 /* CHECKOUT WHATSAPP */
 
+
+/* CHECKOUT WHATSAPP */
+
 function checkout() {
   if (cart.length === 0) {
     alert("Keranjang masih kosong. Silakan pilih menu terlebih dahulu.");
@@ -1655,10 +1658,50 @@ function checkout() {
     return;
   }
 
-  const SUPABASE_URL = "https://yzpjvhwnqcjomphrlryw.supabase.co";
-const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
+  if (!/^62\d{8,13}$/.test(WHATSAPP_NUMBER)) {
+    alert("Nomor WhatsApp warung belum dikonfigurasi.");
+    return;
+  }
 
-  /* =====================================
+  const total = cart.reduce(
+    (sum, item) => sum + item.price * item.qty, 0
+  );
+
+  let message =
+    "HALO WARUNG MASAK KULONAN!\n" +
+    "Saya ingin melakukan pemesanan:\n\n";
+
+  cart.forEach((item, index) => {
+    message +=
+      `${index + 1}. ${item.name} x ${item.qty} = ` +
+      `${rupiah(item.price * item.qty)}\n`;
+  });
+
+  message +=
+    `\nTOTAL: ${rupiah(total)}` +
+    `\n\nNama: ${customer}` +
+    `\nNomor HP: ${phone || "-"}` +
+    `\nJenis pesanan: ${orderType}` +
+    `\nPembayaran: ${payment}` +
+    `\nCatatan: ${notes || "-"}` +
+    "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
+
+  const url =
+    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+
+  window.open(url, "_blank");
+}
+
+
+/* =====================================
+   PAKET CATERING SUPABASE
+===================================== */
+
+const SUPABASE_URL = "https://yzpjvhwnqcjomphrlryw.supabase.co";
+const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9M";
+
+
+/* =====================================
    MENU SUPABASE
 ===================================== */
 
@@ -1713,48 +1756,6 @@ async function loadMenus() {
       '<div class="empty-menu">Menu belum berhasil dimuat. Silakan coba beberapa saat lagi.</div>';
   }
 }
-  
-  if (!/^62\d{8,13}$/.test(WHATSAPP_NUMBER)) {
-    alert("Nomor WhatsApp warung belum dikonfigurasi.");
-    return;
-  }
-
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.qty, 0
-  );
-
-  let message =
-    "HALO WARUNG MASAK KULONAN!\n" +
-    "Saya ingin melakukan pemesanan:\n\n";
-
-  cart.forEach((item, index) => {
-    message +=
-      `${index + 1}. ${item.name} x ${item.qty} = ` +
-      `${rupiah(item.price * item.qty)}\n`;
-  });
-
-  message +=
-    `\nTOTAL: ${rupiah(total)}` +
-    `\n\nNama: ${customer}` +
-    `\nNomor HP: ${phone || "-"}` +
-    `\nJenis pesanan: ${orderType}` +
-    `\nPembayaran: ${payment}` +
-    `\nCatatan: ${notes || "-"}` +
-    "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
-
-  const url =
-    `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
-
-  window.open(url, "_blank");
-}
-
-
-/* =====================================
-   PAKET CATERING SUPABASE
-===================================== */
-
-const SUPABASE_URL = "https://yzpjvhwnqcjomphrlryw.supabase.co";
-const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
 
 let cateringPackages = [];
 let cateringOptions = [];
