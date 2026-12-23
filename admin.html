@@ -9,9 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -30,10 +28,7 @@ header {
   gap: 12px;
 }
 
-header h2 {
-  margin: 0;
-  font-size: 20px;
-}
+header h2 { margin: 0; font-size: 20px; }
 
 .container {
   width: 92%;
@@ -49,17 +44,17 @@ header h2 {
   box-shadow: 0 3px 15px #0000000c;
 }
 
-h2, h3 {
-  margin-top: 0;
-}
+h2, h3 { margin-top: 0; }
 
-input, select {
+input, select, textarea {
   width: 100%;
   padding: 12px;
   border: 1px solid #ddd;
   border-radius: 8px;
   margin: 7px 0 14px;
   font-size: 15px;
+  background: white;
+  color: #49221d;
 }
 
 button {
@@ -73,27 +68,14 @@ button {
   margin: 3px;
 }
 
-button:hover {
-  opacity: .85;
-}
+button:hover { opacity: .85; }
+.secondary { background: #555; }
+.danger { background: #b3261e; }
+.success { background: #267447; }
 
-.secondary {
-  background: #555;
-}
+.hidden { display: none !important; }
 
-.danger {
-  background: #b3261e;
-}
-
-.success {
-  background: #267447;
-}
-
-.hidden {
-  display: none !important;
-}
-
-.menu-row, .package-row {
+.menu-row, .package-row, .order-row {
   border: 1px solid #eee;
   padding: 15px;
   border-radius: 10px;
@@ -117,6 +99,7 @@ button:hover {
 
 .item-info small {
   color: #777;
+  line-height: 1.6;
 }
 
 .actions {
@@ -131,14 +114,47 @@ button:hover {
   color: #267447;
 }
 
-.status.off {
-  color: #b3261e;
-}
+.status.off { color: #b3261e; }
 
 #message {
   margin: 12px 0;
   font-weight: bold;
   line-height: 1.5;
+}
+
+.image-preview {
+  display: block;
+  max-width: 180px;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: 10px;
+  margin: 8px 0 14px;
+  border: 1px solid #eee;
+}
+
+.order-items {
+  margin: 10px 0;
+  padding-left: 20px;
+  color: #684b45;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.order-total {
+  font-weight: bold;
+  color: #721f26;
+  margin-top: 8px;
+}
+
+.order-meta {
+  color: #777;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.order-status-select {
+  min-width: 160px;
+  margin: 5px 0;
 }
 
 @media(max-width:600px) {
@@ -147,18 +163,14 @@ button:hover {
     flex-direction: column;
   }
 
-  .card {
-    padding: 16px;
-  }
+  .card { padding: 16px; }
 
-  .menu-row, .package-row {
+  .menu-row, .package-row, .order-row {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .actions button {
-    font-size: 12px;
-  }
+  .actions button { font-size: 12px; }
 }
 </style>
 </head>
@@ -182,12 +194,10 @@ button:hover {
     <p>Silakan masuk menggunakan akun Admin WMK.</p>
 
     <label>Email</label>
-    <input type="email" id="email"
-      placeholder="Email admin">
+    <input type="email" id="email" placeholder="Email admin">
 
     <label>Password</label>
-    <input type="password" id="password"
-      placeholder="Password admin">
+    <input type="password" id="password" placeholder="Password admin">
 
     <button onclick="login()">Masuk</button>
     <div id="loginMessage"></div>
@@ -207,6 +217,7 @@ button:hover {
       <h3 id="formTitle">Tambah Menu Baru</h3>
 
       <input type="hidden" id="menuId">
+      <input type="hidden" id="menuImageUrl">
 
       <label>Nama Menu</label>
       <input id="menuName" placeholder="Contoh: Nasi Goreng">
@@ -223,18 +234,32 @@ button:hover {
         min="0" placeholder="Contoh: 13000">
 
       <label>Deskripsi</label>
-      <input id="menuDescription"
-        placeholder="Deskripsi menu">
+      <input id="menuDescription" placeholder="Deskripsi menu">
+
+      <label>Foto Menu</label>
+      <input type="file" id="menuImage" accept="image/*">
+
+      <small>Format gambar: JPG, PNG, WEBP. Maksimal 50 MB.</small>
+
+      <img id="menuImagePreview" class="image-preview hidden"
+        alt="Preview foto menu">
 
       <button onclick="saveMenu()">Simpan Menu</button>
-      <button class="secondary"
-        onclick="resetMenuForm()">Batal</button>
+      <button class="secondary" onclick="resetMenuForm()">Batal</button>
     </div>
 
     <!-- DAFTAR MENU -->
     <div class="card">
       <h3>Daftar Menu</h3>
       <div id="menuList">Memuat menu...</div>
+    </div>
+
+    <!-- RIWAYAT PESANAN -->
+    <div class="card">
+      <h3>Riwayat Pesanan</h3>
+      <p>Daftar pesanan pelanggan dari website WMK.</p>
+      <button onclick="loadOrders()">Muat Ulang Pesanan</button>
+      <div id="orderList">Memuat riwayat pesanan...</div>
     </div>
 
     <!-- CATERING -->
@@ -252,21 +277,25 @@ const SUPABASE_URL =
   "https://yzpjvhwnqcjomphrlryw.supabase.co";
 
 const SUPABASE_KEY =
-  "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
+  "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9M";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
+const STORAGE_BUCKET = "wmk-menu-images";
+
+// LOGIN ADMIN
+
 async function login() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-
   const message = document.getElementById("loginMessage");
+
   message.textContent = "Memeriksa akun...";
 
-  const { data, error } = await db.auth.signInWithPassword({
+  const { error } = await db.auth.signInWithPassword({
     email,
     password
   });
@@ -292,6 +321,7 @@ async function checkAdmin() {
   if (error || data !== true) {
     await db.auth.signOut();
     showLogin();
+
     document.getElementById("loginMessage").textContent =
       "Akun ini tidak memiliki hak akses Admin WMK.";
     return;
@@ -303,6 +333,7 @@ async function checkAdmin() {
 
   loadMenus();
   loadPackages();
+  loadOrders();
 }
 
 function showLogin() {
@@ -314,12 +345,65 @@ function showLogin() {
 async function logout() {
   await db.auth.signOut();
   showLogin();
+
   document.getElementById("loginMessage").textContent =
     "Anda sudah keluar.";
 }
 
 function showMessage(message) {
   document.getElementById("message").textContent = message;
+}
+
+// PREVIEW FOTO MENU
+
+document.getElementById("menuImage").addEventListener("change", function() {
+  const file = this.files[0];
+  const preview = document.getElementById("menuImagePreview");
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    alert("File harus berupa gambar.");
+    this.value = "";
+    return;
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    alert("Ukuran foto melebihi batas 50 MB.");
+    this.value = "";
+    return;
+  }
+
+  preview.src = URL.createObjectURL(file);
+  preview.classList.remove("hidden");
+});
+
+// UPLOAD FOTO KE SUPABASE STORAGE
+
+async function uploadMenuImage(file) {
+  const extension = file.name.split(".").pop()
+    .toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  const filePath =
+    "menus/" + Date.now() + "-" +
+    Math.random().toString(36).slice(2) + "." + extension;
+
+  const { error } = await db.storage
+    .from(STORAGE_BUCKET)
+    .upload(filePath, file, {
+      contentType: file.type,
+      upsert: false
+    });
+
+  if (error) {
+    throw error;
+  }
+
+  const { data } = db.storage
+    .from(STORAGE_BUCKET)
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
 }
 
 // MENU
@@ -363,6 +447,15 @@ async function loadMenus() {
 
     info.append(name, detail, status);
 
+    if (menu.image_url) {
+      const image = document.createElement("img");
+      image.src = menu.image_url;
+      image.alt = menu.name;
+      image.className = "image-preview";
+      image.loading = "lazy";
+      info.appendChild(image);
+    }
+
     const actions = document.createElement("div");
     actions.className = "actions";
 
@@ -393,38 +486,79 @@ async function loadMenus() {
 
 async function saveMenu() {
   const id = document.getElementById("menuId").value;
-
   const name = document.getElementById("menuName").value.trim();
   const category = document.getElementById("menuCategory").value;
   const price = Number(document.getElementById("menuPrice").value);
   const description =
     document.getElementById("menuDescription").value.trim();
 
+  const imageInput = document.getElementById("menuImage");
+  const imageFile = imageInput.files[0];
+
   if (!name || !Number.isInteger(price) || price < 0) {
     showMessage("Isi nama dan harga menu dengan benar.");
     return;
   }
 
-  const values = { name, category, price, description };
-
-  let result;
-
-  if (id) {
-    result = await db.from("wmk_menus")
-      .update(values).eq("id", id);
-  } else {
-    result = await db.from("wmk_menus")
-      .insert(values);
-  }
-
-  if (result.error) {
-    showMessage("Gagal menyimpan: " + result.error.message);
+  if (imageFile && !imageFile.type.startsWith("image/")) {
+    showMessage("File yang dipilih harus berupa gambar.");
     return;
   }
 
-  resetMenuForm();
-  await loadMenus();
-  showMessage("Menu berhasil disimpan.");
+  if (imageFile && imageFile.size > 50 * 1024 * 1024) {
+    showMessage("Ukuran foto maksimal 50 MB.");
+    return;
+  }
+
+  const saveButton = document.querySelector(
+    'button[onclick="saveMenu()"]'
+  );
+
+  saveButton.disabled = true;
+  saveButton.textContent = "Menyimpan...";
+
+  try {
+    let imageUrl = document.getElementById("menuImageUrl").value;
+
+    if (imageFile) {
+      showMessage("Sedang mengunggah foto menu...");
+      imageUrl = await uploadMenuImage(imageFile);
+    }
+
+    const values = {
+      name,
+      category,
+      price,
+      description,
+      image_url: imageUrl || null
+    };
+
+    let result;
+
+    if (id) {
+      result = await db.from("wmk_menus")
+        .update(values)
+        .eq("id", id);
+    } else {
+      result = await db.from("wmk_menus")
+        .insert(values);
+    }
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    resetMenuForm();
+    await loadMenus();
+    showMessage("Menu berhasil disimpan.");
+
+  } catch (error) {
+    showMessage("Gagal menyimpan menu: " + error.message);
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "Simpan Menu";
+  }
 }
 
 function editMenu(menu) {
@@ -435,6 +569,21 @@ function editMenu(menu) {
   document.getElementById("menuDescription").value =
     menu.description || "";
 
+  document.getElementById("menuImageUrl").value =
+    menu.image_url || "";
+
+  document.getElementById("menuImage").value = "";
+
+  const preview = document.getElementById("menuImagePreview");
+
+  if (menu.image_url) {
+    preview.src = menu.image_url;
+    preview.classList.remove("hidden");
+  } else {
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+  }
+
   document.getElementById("formTitle").textContent = "Edit Menu";
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -442,8 +591,16 @@ function editMenu(menu) {
 function resetMenuForm() {
   document.getElementById("menuId").value = "";
   document.getElementById("menuName").value = "";
+  document.getElementById("menuCategory").value = "Menu Baru";
   document.getElementById("menuPrice").value = "";
   document.getElementById("menuDescription").value = "";
+  document.getElementById("menuImage").value = "";
+  document.getElementById("menuImageUrl").value = "";
+
+  const preview = document.getElementById("menuImagePreview");
+  preview.removeAttribute("src");
+  preview.classList.add("hidden");
+
   document.getElementById("formTitle").textContent =
     "Tambah Menu Baru";
 }
@@ -465,7 +622,8 @@ async function deleteMenu(menu) {
   if (!confirm("Hapus menu " + menu.name + "?")) return;
 
   const { error } = await db.from("wmk_menus")
-    .delete().eq("id", menu.id);
+    .delete()
+    .eq("id", menu.id);
 
   if (error) {
     showMessage("Gagal menghapus: " + error.message);
@@ -474,6 +632,148 @@ async function deleteMenu(menu) {
 
   loadMenus();
   showMessage("Menu berhasil dihapus.");
+}
+
+// RIWAYAT PESANAN
+
+async function loadOrders() {
+  const list = document.getElementById("orderList");
+  list.textContent = "Memuat riwayat pesanan...";
+
+  const { data, error } = await db
+    .from("wmk_orders")
+    .select("*, wmk_order_items(*)")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent =
+      "Gagal memuat pesanan: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    list.textContent = "Belum ada riwayat pesanan.";
+    return;
+  }
+
+  data.forEach(order => {
+    const row = document.createElement("div");
+    row.className = "order-row";
+
+    const info = document.createElement("div");
+    info.className = "item-info";
+
+    const title = document.createElement("strong");
+    title.textContent =
+      order.order_number || ("Pesanan #" + order.id);
+
+    const customer = document.createElement("div");
+    customer.className = "order-meta";
+    customer.textContent =
+      "Pelanggan: " + (order.customer_name || "-") +
+      " | WhatsApp: " + (order.phone || "-");
+
+    const date = document.createElement("div");
+    date.className = "order-meta";
+    date.textContent = order.created_at
+      ? "Tanggal: " + new Date(order.created_at).toLocaleString("id-ID")
+      : "Tanggal tidak tersedia";
+
+    const orderType = document.createElement("div");
+    orderType.className = "order-meta";
+    orderType.textContent =
+      "Jenis pesanan: " + (order.order_type || "-");
+
+    const itemsTitle = document.createElement("strong");
+    itemsTitle.textContent = "Rincian pesanan:";
+
+    const itemsList = document.createElement("ul");
+    itemsList.className = "order-items";
+
+    (order.wmk_order_items || []).forEach(item => {
+      const li = document.createElement("li");
+      li.textContent =
+        item.item_name + " × " + item.quantity +
+        " — Rp" +
+        Number(item.subtotal).toLocaleString("id-ID");
+      itemsList.appendChild(li);
+    });
+
+    if (!order.wmk_order_items ||
+        order.wmk_order_items.length === 0) {
+      const li = document.createElement("li");
+      li.textContent = "Rincian item belum tersedia.";
+      itemsList.appendChild(li);
+    }
+
+    const total = document.createElement("div");
+    total.className = "order-total";
+    total.textContent =
+      "Total: Rp" + Number(order.total || 0).toLocaleString("id-ID");
+
+    const notes = document.createElement("div");
+    notes.className = "order-meta";
+    notes.textContent = "Catatan: " + (order.notes || "-");
+
+    info.append(
+      title,
+      customer,
+      date,
+      orderType,
+      itemsTitle,
+      itemsList,
+      total,
+      notes
+    );
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const statusSelect = document.createElement("select");
+    statusSelect.className = "order-status-select";
+
+    ["Baru", "Diproses", "Selesai", "Dibatalkan"].forEach(status => {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status;
+      statusSelect.appendChild(option);
+    });
+
+    statusSelect.value = order.status || "Baru";
+
+    const updateButton = document.createElement("button");
+    updateButton.className = "success";
+    updateButton.textContent = "Simpan Status";
+    updateButton.onclick = () =>
+      updateOrderStatus(order.id, statusSelect.value, updateButton);
+
+    actions.append(statusSelect, updateButton);
+    row.append(info, actions);
+    list.appendChild(row);
+  });
+}
+
+async function updateOrderStatus(orderId, newStatus, button) {
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  const { error } = await db
+    .from("wmk_orders")
+    .update({ status: newStatus })
+    .eq("id", orderId);
+
+  button.disabled = false;
+  button.textContent = "Simpan Status";
+
+  if (error) {
+    alert("Gagal mengubah status: " + error.message);
+    return;
+  }
+
+  showMessage("Status pesanan berhasil diperbarui.");
+  await loadOrders();
 }
 
 // CATERING
@@ -551,7 +851,8 @@ async function changePackagePrice(pkg) {
   }
 
   const { error } = await db.from("catering_packages")
-    .update({ price }).eq("id", pkg.id);
+    .update({ price })
+    .eq("id", pkg.id);
 
   if (error) {
     alert("Gagal mengubah harga: " + error.message);
@@ -574,7 +875,8 @@ async function togglePackage(pkg) {
   loadPackages();
 }
 
-// Periksa sesi login ketika halaman dibuka
+// PERIKSA SESI LOGIN
+
 db.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT" || !session) {
     showLogin();
