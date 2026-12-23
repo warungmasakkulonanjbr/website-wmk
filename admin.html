@@ -1358,6 +1358,11 @@ info.append(
   });
 }
 
+  // PEMERIKSAAN PESANAN OTOMATIS SETIAP 30 DETIK
+
+setInterval(() => {
+  loadOrders();
+}, 30000);
 // UPDATE STATUS PESANAN
 
 async function updateOrderStatus(orderId, newStatus, button) {
