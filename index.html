@@ -2204,7 +2204,9 @@ async function checkout() {
   const orderType = document.getElementById("order-type").value;
   const payment = document.getElementById("payment").value;
   const notes = document.getElementById("notes").value.trim();
-
+const deliveryDate = document.getElementById("delivery-date").value;
+const deliveryTime = document.getElementById("delivery-time").value;
+  
   const voucherInput = document
     .getElementById("voucherCodeInput")
     .value.trim();
@@ -2214,6 +2216,24 @@ async function checkout() {
     document.getElementById("customer").focus();
     return;
   }
+  if (orderType === "Delivery") {
+  if (!deliveryDate || !deliveryTime) {
+    alert("Silakan pilih tanggal dan jam pengantaran.");
+    return;
+  }
+
+  const selectedDate = new Date(`${deliveryDate}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const maxDate = new Date(today);
+  maxDate.setDate(maxDate.getDate() + 30);
+
+  if (selectedDate < today || selectedDate > maxDate) {
+    alert("Jadwal pengantaran hanya dapat dipilih dari hari ini hingga 30 hari ke depan.");
+    return;
+  }
+}
 
   if (!/^62\d{8,13}$/.test(WHATSAPP_NUMBER)) {
     alert("Nomor WhatsApp warung belum dikonfigurasi.");
@@ -2265,9 +2285,11 @@ async function checkout() {
           p_payment_method: payment,
           p_notes: notes,
           p_items: orderItems,
-          p_voucher_code: appliedVoucher
-            ? appliedVoucher.code
-            : null
+p_voucher_code: appliedVoucher
+  ? appliedVoucher.code
+  : null,
+p_delivery_date: orderType === "Delivery" ? deliveryDate : null,
+p_delivery_time: orderType === "Delivery" ? deliveryTime : null
         })
       }
     );
@@ -2310,14 +2332,18 @@ async function checkout() {
         `${orderResult.free_item_name} (GRATIS)`;
     }
 
-    message +=
-      `\n\nTOTAL PEMBAYARAN: ${rupiah(total)}` +
-      `\n\nNama: ${customer}` +
-      `\nNomor HP: ${phone || "-"}` +
-      `\nJenis pesanan: ${orderType}` +
-      `\nPembayaran: ${payment}` +
-      `\nCatatan: ${notes || "-"}` +
-      "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
+   message +=
+  `\n\nTOTAL PEMBAYARAN: ${rupiah(total)}` +
+  `\n\nNama: ${customer}` +
+  `\nNomor HP: ${phone || "-"}` +
+  `\nJenis pesanan: ${orderType}` +
+  (orderType === "Delivery"
+    ? `\nTanggal pengantaran: ${deliveryDate}` +
+      `\nJam pengantaran: ${deliveryTime}`
+    : "") +
+  `\nPembayaran: ${payment}` +
+  `\nCatatan: ${notes || "-"}` +
+  "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
 
     const url =
       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -2353,7 +2379,46 @@ async function checkout() {
 const SUPABASE_URL = "https://yzpjvhwnqcjomphrlryw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
 
+/* =====================================
+   JADWAL DELIVERY
+===================================== */
 
+function setupDeliverySchedule() {
+  const orderType = document.getElementById("order-type");
+  const schedule = document.getElementById("delivery-schedule");
+  const dateInput = document.getElementById("delivery-date");
+  const timeInput = document.getElementById("delivery-time");
+
+  if (!orderType || !schedule || !dateInput || !timeInput) return;
+
+  const today = new Date();
+  const maxDate = new Date();
+  maxDate.setDate(today.getDate() + 30);
+
+  const formatDate = date =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+
+  dateInput.min = formatDate(today);
+  dateInput.max = formatDate(maxDate);
+
+  function updateSchedule() {
+    const isDelivery = orderType.value === "Delivery";
+
+    schedule.style.display = isDelivery ? "block" : "none";
+
+    dateInput.required = isDelivery;
+    timeInput.required = isDelivery;
+
+    if (!isDelivery) {
+      dateInput.value = "";
+      timeInput.value = "";
+    }
+  }
+
+  orderType.addEventListener("change", updateSchedule);
+  updateSchedule();
+}
+  
 /* =====================================
    MENU SUPABASE
 ===================================== */
@@ -2623,6 +2688,7 @@ document.getElementById("year").textContent = new Date().getFullYear();
 
 /* JALANKAN WEBSITE */
 
+setupDeliverySchedule();
 loadMenus();
 renderCart();
 loadCatering();
