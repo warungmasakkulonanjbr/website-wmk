@@ -1,0 +1,588 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin WMK - Warung Masak Kulonan</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #fff8ed;
+  color: #49221d;
+}
+
+header {
+  background: #721f26;
+  color: white;
+  padding: 20px 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.container {
+  width: 92%;
+  max-width: 1100px;
+  margin: 30px auto;
+}
+
+.card {
+  background: white;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 22px;
+  box-shadow: 0 3px 15px #0000000c;
+}
+
+h2, h3 {
+  margin-top: 0;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  margin: 7px 0 14px;
+  font-size: 15px;
+}
+
+button {
+  border: 0;
+  padding: 11px 15px;
+  border-radius: 8px;
+  background: #a52b31;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  margin: 3px;
+}
+
+button:hover {
+  opacity: .85;
+}
+
+.secondary {
+  background: #555;
+}
+
+.danger {
+  background: #b3261e;
+}
+
+.success {
+  background: #267447;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.menu-row, .package-row {
+  border: 1px solid #eee;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.item-info {
+  flex: 1;
+  min-width: 150px;
+}
+
+.item-info strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.item-info small {
+  color: #777;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.status {
+  font-size: 12px;
+  font-weight: bold;
+  color: #267447;
+}
+
+.status.off {
+  color: #b3261e;
+}
+
+#message {
+  margin: 12px 0;
+  font-weight: bold;
+  line-height: 1.5;
+}
+
+@media(max-width:600px) {
+  header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .menu-row, .package-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .actions button {
+    font-size: 12px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h2>ADMIN WMK</h2>
+    <small>Warung Masak Kulonan</small>
+  </div>
+  <button id="logoutBtn" class="secondary hidden"
+    onclick="logout()">Keluar</button>
+</header>
+
+<div class="container">
+
+  <!-- LOGIN -->
+  <section id="loginSection" class="card">
+    <h2>Login Admin</h2>
+    <p>Silakan masuk menggunakan akun Admin WMK.</p>
+
+    <label>Email</label>
+    <input type="email" id="email"
+      placeholder="Email admin">
+
+    <label>Password</label>
+    <input type="password" id="password"
+      placeholder="Password admin">
+
+    <button onclick="login()">Masuk</button>
+    <div id="loginMessage"></div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="hidden">
+
+    <div class="card">
+      <h2>Dashboard Admin</h2>
+      <p>Selamat datang di pengelolaan website WMK.</p>
+      <div id="message"></div>
+    </div>
+
+    <!-- FORM MENU -->
+    <div class="card">
+      <h3 id="formTitle">Tambah Menu Baru</h3>
+
+      <input type="hidden" id="menuId">
+
+      <label>Nama Menu</label>
+      <input id="menuName" placeholder="Contoh: Nasi Goreng">
+
+      <label>Kategori</label>
+      <select id="menuCategory">
+        <option value="Menu Baru">Menu Baru</option>
+        <option value="Minuman">Minuman</option>
+        <option value="Camilan">Camilan</option>
+      </select>
+
+      <label>Harga (Rp)</label>
+      <input type="number" id="menuPrice"
+        min="0" placeholder="Contoh: 13000">
+
+      <label>Deskripsi</label>
+      <input id="menuDescription"
+        placeholder="Deskripsi menu">
+
+      <button onclick="saveMenu()">Simpan Menu</button>
+      <button class="secondary"
+        onclick="resetMenuForm()">Batal</button>
+    </div>
+
+    <!-- DAFTAR MENU -->
+    <div class="card">
+      <h3>Daftar Menu</h3>
+      <div id="menuList">Memuat menu...</div>
+    </div>
+
+    <!-- CATERING -->
+    <div class="card">
+      <h3>Pengaturan Paket Catering</h3>
+      <p>Ubah harga dan status ketersediaan paket catering.</p>
+      <div id="packageList">Memuat paket catering...</div>
+    </div>
+
+  </section>
+</div>
+
+<script>
+const SUPABASE_URL =
+  "https://yzpjvhwnqcjomphrlryw.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_jSDps8bTIPnqf_HdRjtPC_sFqEKM9m";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+async function login() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const message = document.getElementById("loginMessage");
+  message.textContent = "Memeriksa akun...";
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = "Login gagal: " + error.message;
+    return;
+  }
+
+  await checkAdmin();
+}
+
+async function checkAdmin() {
+  const { data: { user } } = await db.auth.getUser();
+
+  if (!user) {
+    showLogin();
+    return;
+  }
+
+  const { data, error } = await db.rpc("is_wmk_admin");
+
+  if (error || data !== true) {
+    await db.auth.signOut();
+    showLogin();
+    document.getElementById("loginMessage").textContent =
+      "Akun ini tidak memiliki hak akses Admin WMK.";
+    return;
+  }
+
+  document.getElementById("loginSection").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  document.getElementById("logoutBtn").classList.remove("hidden");
+
+  loadMenus();
+  loadPackages();
+}
+
+function showLogin() {
+  document.getElementById("loginSection").classList.remove("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("logoutBtn").classList.add("hidden");
+}
+
+async function logout() {
+  await db.auth.signOut();
+  showLogin();
+  document.getElementById("loginMessage").textContent =
+    "Anda sudah keluar.";
+}
+
+function showMessage(message) {
+  document.getElementById("message").textContent = message;
+}
+
+// MENU
+
+async function loadMenus() {
+  const list = document.getElementById("menuList");
+  list.textContent = "Memuat menu...";
+
+  const { data, error } = await db
+    .from("wmk_menus")
+    .select("*")
+    .order("id");
+
+  if (error) {
+    list.textContent = "Gagal memuat menu: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  data.forEach(menu => {
+    const row = document.createElement("div");
+    row.className = "menu-row";
+
+    const info = document.createElement("div");
+    info.className = "item-info";
+
+    const name = document.createElement("strong");
+    name.textContent = menu.name;
+
+    const detail = document.createElement("small");
+    detail.textContent =
+      menu.category + " • Rp" +
+      Number(menu.price).toLocaleString("id-ID");
+
+    const status = document.createElement("div");
+    status.className =
+      menu.is_available ? "status" : "status off";
+    status.textContent =
+      menu.is_available ? "Tersedia" : "Tidak tersedia";
+
+    info.append(name, detail, status);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.onclick = () => editMenu(menu);
+
+    const toggle = document.createElement("button");
+    toggle.className = "success";
+    toggle.textContent =
+      menu.is_available ? "Nonaktifkan" : "Aktifkan";
+    toggle.onclick = () => toggleMenu(menu);
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Hapus";
+    remove.onclick = () => deleteMenu(menu);
+
+    actions.append(edit, toggle, remove);
+    row.append(info, actions);
+    list.appendChild(row);
+  });
+
+  if (!data.length) {
+    list.textContent = "Belum ada menu.";
+  }
+}
+
+async function saveMenu() {
+  const id = document.getElementById("menuId").value;
+
+  const name = document.getElementById("menuName").value.trim();
+  const category = document.getElementById("menuCategory").value;
+  const price = Number(document.getElementById("menuPrice").value);
+  const description =
+    document.getElementById("menuDescription").value.trim();
+
+  if (!name || !Number.isInteger(price) || price < 0) {
+    showMessage("Isi nama dan harga menu dengan benar.");
+    return;
+  }
+
+  const values = { name, category, price, description };
+
+  let result;
+
+  if (id) {
+    result = await db.from("wmk_menus")
+      .update(values).eq("id", id);
+  } else {
+    result = await db.from("wmk_menus")
+      .insert(values);
+  }
+
+  if (result.error) {
+    showMessage("Gagal menyimpan: " + result.error.message);
+    return;
+  }
+
+  resetMenuForm();
+  await loadMenus();
+  showMessage("Menu berhasil disimpan.");
+}
+
+function editMenu(menu) {
+  document.getElementById("menuId").value = menu.id;
+  document.getElementById("menuName").value = menu.name;
+  document.getElementById("menuCategory").value = menu.category;
+  document.getElementById("menuPrice").value = menu.price;
+  document.getElementById("menuDescription").value =
+    menu.description || "";
+
+  document.getElementById("formTitle").textContent = "Edit Menu";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetMenuForm() {
+  document.getElementById("menuId").value = "";
+  document.getElementById("menuName").value = "";
+  document.getElementById("menuPrice").value = "";
+  document.getElementById("menuDescription").value = "";
+  document.getElementById("formTitle").textContent =
+    "Tambah Menu Baru";
+}
+
+async function toggleMenu(menu) {
+  const { error } = await db.from("wmk_menus")
+    .update({ is_available: !menu.is_available })
+    .eq("id", menu.id);
+
+  if (error) {
+    showMessage("Gagal mengubah status: " + error.message);
+    return;
+  }
+
+  loadMenus();
+}
+
+async function deleteMenu(menu) {
+  if (!confirm("Hapus menu " + menu.name + "?")) return;
+
+  const { error } = await db.from("wmk_menus")
+    .delete().eq("id", menu.id);
+
+  if (error) {
+    showMessage("Gagal menghapus: " + error.message);
+    return;
+  }
+
+  loadMenus();
+  showMessage("Menu berhasil dihapus.");
+}
+
+// CATERING
+
+async function loadPackages() {
+  const list = document.getElementById("packageList");
+  list.textContent = "Memuat paket catering...";
+
+  const { data, error } = await db
+    .from("catering_packages")
+    .select("*")
+    .order("id");
+
+  if (error) {
+    list.textContent = "Gagal memuat paket: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  data.forEach(pkg => {
+    const row = document.createElement("div");
+    row.className = "package-row";
+
+    const info = document.createElement("div");
+    info.className = "item-info";
+
+    const name = document.createElement("strong");
+    name.textContent = pkg.name;
+
+    const price = document.createElement("small");
+    price.textContent =
+      "Harga: Rp" + Number(pkg.price).toLocaleString("id-ID");
+
+    const status = document.createElement("div");
+    status.className =
+      pkg.is_available ? "status" : "status off";
+    status.textContent =
+      pkg.is_available ? "Tersedia" : "Tidak tersedia";
+
+    info.append(name, price, status);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const edit = document.createElement("button");
+    edit.textContent = "Ubah Harga";
+    edit.onclick = () => changePackagePrice(pkg);
+
+    const toggle = document.createElement("button");
+    toggle.className = "success";
+    toggle.textContent =
+      pkg.is_available ? "Nonaktifkan" : "Aktifkan";
+    toggle.onclick = () => togglePackage(pkg);
+
+    actions.append(edit, toggle);
+    row.append(info, actions);
+    list.appendChild(row);
+  });
+}
+
+async function changePackagePrice(pkg) {
+  const answer = prompt(
+    "Masukkan harga baru untuk " + pkg.name,
+    pkg.price
+  );
+
+  if (answer === null) return;
+
+  const price = Number(answer);
+
+  if (!Number.isInteger(price) || price < 0) {
+    alert("Harga harus berupa angka yang valid.");
+    return;
+  }
+
+  const { error } = await db.from("catering_packages")
+    .update({ price }).eq("id", pkg.id);
+
+  if (error) {
+    alert("Gagal mengubah harga: " + error.message);
+    return;
+  }
+
+  loadPackages();
+}
+
+async function togglePackage(pkg) {
+  const { error } = await db.from("catering_packages")
+    .update({ is_available: !pkg.is_available })
+    .eq("id", pkg.id);
+
+  if (error) {
+    alert("Gagal mengubah status: " + error.message);
+    return;
+  }
+
+  loadPackages();
+}
+
+// Periksa sesi login ketika halaman dibuka
+db.auth.onAuthStateChange((event, session) => {
+  if (event === "SIGNED_OUT" || !session) {
+    showLogin();
+  }
+});
+
+checkAdmin();
+</script>
+
+</body>
+</html>
