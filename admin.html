@@ -354,6 +354,25 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <div id="menuList">Memuat menu...</div>
     </div>
 
+    <!-- MEMBERSHIP WMK -->
+<div class="card">
+  <h3>Daftar Member WMK</h3>
+  <p>Daftar seluruh pelanggan yang telah terdaftar sebagai member.</p>
+
+  <input
+    type="text"
+    id="memberSearch"
+    placeholder="Cari nama, nomor WhatsApp, atau nomor member..."
+    oninput="filterMembers()"
+  >
+
+  <button onclick="loadMembers()">Muat Ulang Member</button>
+
+  <div id="memberCount">Memuat jumlah member...</div>
+
+  <div id="memberList">Memuat data member...</div>
+</div>
+
     <!-- REKAP OMZET HARIAN -->
     <div class="card">
       <h3>Rekap Omzet Harian</h3>
@@ -607,6 +626,7 @@ async function checkAdmin() {
   document.getElementById("logoutBtn").classList.remove("hidden");
 
 loadMenus();
+loadMembers();
 loadPackages();
 loadVouchers();
 loadVoucherMenuOptions();
@@ -787,6 +807,109 @@ async function uploadMenuImage(file) {
     .getPublicUrl(filePath);
 
   return data.publicUrl;
+}
+
+// MEMBERSHIP WMK
+
+let allMembers = [];
+
+async function loadMembers() {
+  const list = document.getElementById("memberList");
+  const count = document.getElementById("memberCount");
+
+  list.textContent = "Memuat data member...";
+  count.textContent = "";
+
+  try {
+    const pageSize = 500;
+    let from = 0;
+    let members = [];
+
+    while (true) {
+      const { data, error } = await db
+        .from("wmk_members")
+        .select("member_number, full_name, phone, auth_user_id")
+        .order("member_number", { ascending: true })
+        .range(from, from + pageSize - 1);
+
+      if (error) throw error;
+
+      members = members.concat(data || []);
+
+      if (!data || data.length < pageSize) break;
+
+      from += pageSize;
+    }
+
+    allMembers = members;
+
+    renderMembers(allMembers);
+
+  } catch (error) {
+    console.error("Gagal memuat member:", error);
+
+    list.textContent =
+      "Gagal memuat member: " + error.message;
+
+    count.textContent = "";
+  }
+}
+
+function renderMembers(members) {
+  const list = document.getElementById("memberList");
+  const count = document.getElementById("memberCount");
+
+  count.textContent =
+    "Total member: " + members.length + " pelanggan";
+
+  list.innerHTML = "";
+
+  if (members.length === 0) {
+    list.textContent = "Belum ada pelanggan yang terdaftar.";
+    return;
+  }
+
+  members.forEach((member, index) => {
+    const row = document.createElement("div");
+    row.className = "order-row";
+
+    const info = document.createElement("div");
+    info.className = "item-info";
+
+    const number = document.createElement("strong");
+    number.textContent =
+      member.member_number || "Nomor member belum tersedia";
+
+    const name = document.createElement("div");
+    name.textContent = "Nama: " + (member.full_name || "-");
+
+    const phone = document.createElement("div");
+    phone.textContent = "WhatsApp: " + (member.phone || "-");
+
+    const sequence = document.createElement("small");
+    sequence.textContent = "Pelanggan #" + (index + 1);
+
+    info.append(number, name, phone, sequence);
+    row.appendChild(info);
+    list.appendChild(row);
+  });
+}
+
+function filterMembers() {
+  const keyword = document
+    .getElementById("memberSearch")
+    .value.trim()
+    .toLowerCase();
+
+  const filtered = allMembers.filter(member => {
+    return (
+      (member.member_number || "").toLowerCase().includes(keyword) ||
+      (member.full_name || "").toLowerCase().includes(keyword) ||
+      (member.phone || "").toLowerCase().includes(keyword)
+    );
+  });
+
+  renderMembers(filtered);
 }
 
 // MENU
@@ -1890,6 +2013,12 @@ async function deleteVoucher(voucher) {
 
 async function loadPackages() {
   const list = document.getElementById("packageList");
+
+  if (!list) {
+    console.warn("Elemen packageList tidak ditemukan. loadPackages dilewati.");
+    return;
+  }
+
   list.textContent = "Memuat paket catering...";
 
   const { data, error } = await db
