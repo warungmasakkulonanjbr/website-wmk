@@ -437,91 +437,83 @@ button:disabled { opacity: .6; cursor: not-allowed; }
     </div>
 
 <!-- PENGELOLAAN VOUCHER -->
-<div class="card">
-  <h3 id="voucherFormTitle">Buat Voucher Baru</h3>
 
-  <input type="hidden" id="voucherId">
+<div class="voucher-form-grid">
+  <div>
+    <label>Jenis Promo</label>
+    <select id="voucherType" onchange="handleVoucherTypeChange()">
+      <option value="percentage">Diskon Persentase (%)</option>
+      <option value="fixed">Potongan Rupiah (Rp)</option>
+      <option value="free_item">Gratis Produk</option>
+    </select>
+  </div>
 
-  <label>Kode Voucher</label>
-  <input
-    id="voucherCode"
-    placeholder="Contoh: WMKHEMAT10"
-    maxlength="30"
-    style="text-transform:uppercase"
-  >
+  <div id="voucherValueField">
+    <label>Nilai Diskon</label>
+    <input
+      type="number"
+      id="voucherValue"
+      min="1"
+      placeholder="Contoh: 10"
+    >
+  </div>
 
-  <div class="voucher-form-grid">
-    <div>
-      <label>Jenis Diskon</label>
-      <select id="voucherType">
-        <option value="percentage">Persentase (%)</option>
-        <option value="fixed">Potongan Rupiah (Rp)</option>
-      </select>
-    </div>
+  <div id="voucherFreeItemFields"
+       class="hidden"
+       style="grid-column: 1 / -1;">
 
-    <div>
-      <label>Nilai Diskon</label>
-      <input
-        type="number"
-        id="voucherValue"
-        min="1"
-        placeholder="Contoh: 10"
-      >
-    </div>
+    <div class="voucher-form-grid">
+      <div>
+        <label>Pilih Produk Gratis</label>
+        <select id="voucherFreeItem">
+          <option value="">Memuat daftar menu...</option>
+        </select>
+      </div>
 
-    <div>
-      <label>Minimal Pembelian (Rp)</label>
-      <input
-        type="number"
-        id="voucherMinPurchase"
-        min="0"
-        value="0"
-      >
-    </div>
-
-    <div>
-      <label>Batas Penggunaan</label>
-      <input
-        type="number"
-        id="voucherMaxUses"
-        min="1"
-        placeholder="Kosongkan jika tidak terbatas"
-      >
-    </div>
-
-    <div>
-      <label>Mulai Berlaku</label>
-      <input type="datetime-local" id="voucherStart">
-    </div>
-
-    <div>
-      <label>Berakhir</label>
-      <input type="datetime-local" id="voucherEnd">
+      <div>
+        <label>Jumlah Produk Gratis</label>
+        <input
+          type="number"
+          id="voucherFreeItemQuantity"
+          min="1"
+          step="1"
+          value="1"
+        >
+      </div>
     </div>
   </div>
 
-  <button onclick="saveVoucher()">Simpan Voucher</button>
-  <button class="secondary" onclick="resetVoucherForm()">Batal</button>
+  <div>
+    <label>Minimal Pembelian (Rp)</label>
+    <input
+      type="number"
+      id="voucherMinPurchase"
+      min="0"
+      value="0"
+    >
+  </div>
 
-  <div id="voucherMessage"></div>
+  <div>
+    <label>Batas Penggunaan</label>
+    <input
+      type="number"
+      id="voucherMaxUses"
+      min="1"
+      placeholder="Kosongkan jika tidak terbatas"
+    >
+  </div>
+
+  <div>
+    <label>Mulai Berlaku</label>
+    <input type="datetime-local" id="voucherStart">
+  </div>
+
+  <div>
+    <label>Berakhir</label>
+    <input type="datetime-local" id="voucherEnd">
+  </div>
 </div>
 
-<div class="card">
-  <h3>Daftar Voucher & Promo</h3>
-  <p>Kelola kode promo yang tersedia untuk pelanggan WMK.</p>
-  <button onclick="loadVouchers()">Muat Ulang Voucher</button>
-  <div id="voucherList">Memuat voucher...</div>
-</div>
-    
-    <!-- CATERING -->
-    <div class="card">
-      <h3>Pengaturan Paket Catering</h3>
-      <p>Ubah harga dan status ketersediaan paket catering.</p>
-      <div id="packageList">Memuat paket catering...</div>
-    </div>
-
-  </section>
-</div>
 
 <script>
 const SUPABASE_URL =
@@ -582,12 +574,13 @@ async function checkAdmin() {
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
 
-  loadMenus();
-  loadPackages();
-  loadVouchers();
-  loadOrders();
-  loadMonthlyOrders();
-  loadSalesChart();
+loadMenus();
+loadPackages();
+loadVouchers();
+loadVoucherMenuOptions();
+loadOrders();
+loadMonthlyOrders();
+loadSalesChart();
 }
 
 // GRAFIK OMZET JANUARI - DESEMBER 2027
@@ -1316,6 +1309,72 @@ async function updateOrderStatus(orderId, newStatus, button) {
 // PENGELOLAAN VOUCHER DAN PROMO
 // =====================================
 
+
+// MEMUAT PRODUK UNTUK VOUCHER GRATIS
+
+async function loadVoucherMenuOptions() {
+  const select = document.getElementById("voucherFreeItem");
+
+  select.innerHTML = '<option value="">Memuat menu...</option>';
+
+  const { data, error } = await db
+    .from("wmk_menus")
+    .select("id, name, is_available")
+    .eq("is_available", true)
+    .order("name");
+
+  if (error) {
+    select.innerHTML =
+      '<option value="">Gagal memuat menu</option>';
+
+    console.error("Gagal memuat pilihan produk:", error);
+    return;
+  }
+
+  select.innerHTML =
+    '<option value="">-- Pilih Produk Gratis --</option>';
+
+  (data || []).forEach(menu => {
+    const option = document.createElement("option");
+    option.value = menu.name;
+    option.textContent = menu.name;
+    select.appendChild(option);
+  });
+
+  if (!data || data.length === 0) {
+    select.innerHTML =
+      '<option value="">Belum ada menu tersedia</option>';
+  }
+}
+
+// MENGATUR FORM BERDASARKAN JENIS PROMO
+
+function handleVoucherTypeChange() {
+  const type = document.getElementById("voucherType").value;
+
+  const valueField =
+    document.getElementById("voucherValueField");
+
+  const freeItemFields =
+    document.getElementById("voucherFreeItemFields");
+
+  const valueInput =
+    document.getElementById("voucherValue");
+
+  if (type === "free_item") {
+    valueField.classList.add("hidden");
+    freeItemFields.classList.remove("hidden");
+    valueInput.value = "0";
+  } else {
+    valueField.classList.remove("hidden");
+    freeItemFields.classList.add("hidden");
+
+    if (Number(valueInput.value) <= 0) {
+      valueInput.value = "";
+    }
+  }
+}
+  
 function voucherMessage(message) {
   document.getElementById("voucherMessage").textContent = message;
 }
@@ -1337,6 +1396,7 @@ function toLocalDateTime(value) {
 }
 
 // MEMUAT DAFTAR VOUCHER
+
 
 async function loadVouchers() {
   const list = document.getElementById("voucherList");
@@ -1372,10 +1432,21 @@ async function loadVouchers() {
     code.textContent = voucher.code;
 
     const discount = document.createElement("small");
-    discount.textContent =
-      voucher.discount_type === "percentage"
-        ? "Diskon: " + voucher.discount_value + "%"
-        : "Diskon: " + formatRupiah(voucher.discount_value);
+
+    if (voucher.discount_type === "percentage") {
+      discount.textContent =
+        "Diskon: " + voucher.discount_value + "%";
+
+    } else if (voucher.discount_type === "fixed") {
+      discount.textContent =
+        "Potongan: " + formatRupiah(voucher.discount_value);
+
+    } else {
+      discount.textContent =
+        "Gratis: " +
+        voucher.free_item_quantity + " × " +
+        voucher.free_item_name;
+    }
 
     const minimum = document.createElement("small");
     minimum.textContent =
@@ -1446,6 +1517,7 @@ async function loadVouchers() {
 
 // SIMPAN VOUCHER BARU ATAU EDIT
 
+
 async function saveVoucher() {
   const id = document.getElementById("voucherId").value;
 
@@ -1454,8 +1526,15 @@ async function saveVoucher() {
 
   const type = document.getElementById("voucherType").value;
 
-  const value = Number(
-    document.getElementById("voucherValue").value
+  const value = type === "free_item"
+    ? 0
+    : Number(document.getElementById("voucherValue").value);
+
+  const freeItemName =
+    document.getElementById("voucherFreeItem").value;
+
+  const freeItemQuantity = Number(
+    document.getElementById("voucherFreeItemQuantity").value
   );
 
   const minPurchase = Number(
@@ -1482,14 +1561,30 @@ async function saveVoucher() {
     return;
   }
 
-  if (!Number.isFinite(value) || value <= 0) {
-    voucherMessage("Nilai diskon harus lebih dari 0.");
-    return;
-  }
+  if (type === "free_item") {
+    if (!freeItemName) {
+      voucherMessage("Silakan pilih produk gratis.");
+      return;
+    }
 
-  if (type === "percentage" && value > 100) {
-    voucherMessage("Diskon persentase maksimal 100%.");
-    return;
+    if (
+      !Number.isInteger(freeItemQuantity) ||
+      freeItemQuantity < 1
+    ) {
+      voucherMessage("Jumlah produk gratis minimal 1.");
+      return;
+    }
+
+  } else {
+    if (!Number.isFinite(value) || value <= 0) {
+      voucherMessage("Nilai diskon harus lebih dari 0.");
+      return;
+    }
+
+    if (type === "percentage" && value > 100) {
+      voucherMessage("Diskon persentase maksimal 100%.");
+      return;
+    }
   }
 
   if (
@@ -1529,6 +1624,12 @@ async function saveVoucher() {
     code,
     discount_type: type,
     discount_value: value,
+    free_item_name: type === "free_item"
+      ? freeItemName
+      : null,
+    free_item_quantity: type === "free_item"
+      ? freeItemQuantity
+      : 1,
     min_purchase: minPurchase,
     max_uses: maxUses,
     starts_at: startsAt.toISOString(),
@@ -1578,7 +1679,9 @@ async function saveVoucher() {
   }
 }
 
+
 // EDIT VOUCHER
+
 
 function editVoucher(voucher) {
   document.getElementById("voucherId").value =
@@ -1590,8 +1693,34 @@ function editVoucher(voucher) {
   document.getElementById("voucherType").value =
     voucher.discount_type;
 
+  handleVoucherTypeChange();
+
   document.getElementById("voucherValue").value =
     voucher.discount_value;
+
+  const freeItemSelect =
+    document.getElementById("voucherFreeItem");
+
+  if (
+    voucher.discount_type === "free_item" &&
+    voucher.free_item_name
+  ) {
+    const exists = Array.from(freeItemSelect.options)
+      .some(option => option.value === voucher.free_item_name);
+
+    if (!exists) {
+      const option = document.createElement("option");
+      option.value = voucher.free_item_name;
+      option.textContent =
+        voucher.free_item_name + " (menu tidak tersedia)";
+      freeItemSelect.appendChild(option);
+    }
+  }
+
+  freeItemSelect.value = voucher.free_item_name || "";
+
+  document.getElementById("voucherFreeItemQuantity").value =
+    voucher.free_item_quantity || 1;
 
   document.getElementById("voucherMinPurchase").value =
     voucher.min_purchase;
@@ -1618,40 +1747,27 @@ function editVoucher(voucher) {
 
 // RESET FORM
 
+
 function resetVoucherForm() {
   document.getElementById("voucherId").value = "";
   document.getElementById("voucherCode").value = "";
   document.getElementById("voucherType").value = "percentage";
   document.getElementById("voucherValue").value = "";
+
+  document.getElementById("voucherFreeItem").value = "";
+  document.getElementById("voucherFreeItemQuantity").value = "1";
+
   document.getElementById("voucherMinPurchase").value = "0";
   document.getElementById("voucherMaxUses").value = "";
   document.getElementById("voucherStart").value = "";
   document.getElementById("voucherEnd").value = "";
 
+  handleVoucherTypeChange();
+
   document.getElementById("voucherFormTitle").textContent =
     "Buat Voucher Baru";
 
   voucherMessage("");
-}
-
-// AKTIFKAN / NONAKTIFKAN VOUCHER
-
-async function toggleVoucher(voucher) {
-  const { error } = await db
-    .from("wmk_vouchers")
-    .update({ is_active: !voucher.is_active })
-    .eq("id", voucher.id);
-
-  if (error) {
-    voucherMessage(
-      "Gagal mengubah status: " + error.message
-    );
-    return;
-  }
-
-  await loadVouchers();
-
-  voucherMessage("Status voucher berhasil diperbarui.");
 }
 
 // HAPUS VOUCHER
