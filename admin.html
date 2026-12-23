@@ -194,6 +194,48 @@ button:disabled { opacity: .6; cursor: not-allowed; }
   height: 320px;
 }
 
+/* VOUCHER DAN PROMO */
+
+.voucher-row {
+  border: 1px solid #eee;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.voucher-info {
+  flex: 1;
+  min-width: 180px;
+  line-height: 1.8;
+}
+
+.voucher-info small {
+  display: block;
+  color: #777;
+}
+
+.voucher-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0 14px;
+}
+
+@media(max-width:600px) {
+  .voucher-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .voucher-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+  
 @media(max-width:600px) {
   header {
     align-items: flex-start;
@@ -394,6 +436,83 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <div id="orderList">Memuat riwayat pesanan...</div>
     </div>
 
+<!-- PENGELOLAAN VOUCHER -->
+<div class="card">
+  <h3 id="voucherFormTitle">Buat Voucher Baru</h3>
+
+  <input type="hidden" id="voucherId">
+
+  <label>Kode Voucher</label>
+  <input
+    id="voucherCode"
+    placeholder="Contoh: WMKHEMAT10"
+    maxlength="30"
+    style="text-transform:uppercase"
+  >
+
+  <div class="voucher-form-grid">
+    <div>
+      <label>Jenis Diskon</label>
+      <select id="voucherType">
+        <option value="percentage">Persentase (%)</option>
+        <option value="fixed">Potongan Rupiah (Rp)</option>
+      </select>
+    </div>
+
+    <div>
+      <label>Nilai Diskon</label>
+      <input
+        type="number"
+        id="voucherValue"
+        min="1"
+        placeholder="Contoh: 10"
+      >
+    </div>
+
+    <div>
+      <label>Minimal Pembelian (Rp)</label>
+      <input
+        type="number"
+        id="voucherMinPurchase"
+        min="0"
+        value="0"
+      >
+    </div>
+
+    <div>
+      <label>Batas Penggunaan</label>
+      <input
+        type="number"
+        id="voucherMaxUses"
+        min="1"
+        placeholder="Kosongkan jika tidak terbatas"
+      >
+    </div>
+
+    <div>
+      <label>Mulai Berlaku</label>
+      <input type="datetime-local" id="voucherStart">
+    </div>
+
+    <div>
+      <label>Berakhir</label>
+      <input type="datetime-local" id="voucherEnd">
+    </div>
+  </div>
+
+  <button onclick="saveVoucher()">Simpan Voucher</button>
+  <button class="secondary" onclick="resetVoucherForm()">Batal</button>
+
+  <div id="voucherMessage"></div>
+</div>
+
+<div class="card">
+  <h3>Daftar Voucher & Promo</h3>
+  <p>Kelola kode promo yang tersedia untuk pelanggan WMK.</p>
+  <button onclick="loadVouchers()">Muat Ulang Voucher</button>
+  <div id="voucherList">Memuat voucher...</div>
+</div>
+    
     <!-- CATERING -->
     <div class="card">
       <h3>Pengaturan Paket Catering</h3>
@@ -465,6 +584,7 @@ async function checkAdmin() {
 
   loadMenus();
   loadPackages();
+  loadVouchers();
   loadOrders();
   loadMonthlyOrders();
   loadSalesChart();
@@ -1189,6 +1309,380 @@ async function updateOrderStatus(orderId, newStatus, button) {
   await loadOrders();
   await loadMonthlyOrders();
   await loadSalesChart();
+}
+
+  
+// =====================================
+// PENGELOLAAN VOUCHER DAN PROMO
+// =====================================
+
+function voucherMessage(message) {
+  document.getElementById("voucherMessage").textContent = message;
+}
+
+// FORMAT TANGGAL UNTUK INPUT EDIT
+
+function toLocalDateTime(value) {
+  const date = new Date(value);
+
+  const pad = number => String(number).padStart(2, "0");
+
+  return (
+    date.getFullYear() + "-" +
+    pad(date.getMonth() + 1) + "-" +
+    pad(date.getDate()) + "T" +
+    pad(date.getHours()) + ":" +
+    pad(date.getMinutes())
+  );
+}
+
+// MEMUAT DAFTAR VOUCHER
+
+async function loadVouchers() {
+  const list = document.getElementById("voucherList");
+
+  list.textContent = "Memuat voucher...";
+
+  const { data, error } = await db
+    .from("wmk_vouchers")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    list.textContent =
+      "Gagal memuat voucher: " + error.message;
+    return;
+  }
+
+  list.innerHTML = "";
+
+  if (!data || data.length === 0) {
+    list.textContent = "Belum ada voucher.";
+    return;
+  }
+
+  data.forEach(voucher => {
+    const row = document.createElement("div");
+    row.className = "voucher-row";
+
+    const info = document.createElement("div");
+    info.className = "voucher-info";
+
+    const code = document.createElement("strong");
+    code.textContent = voucher.code;
+
+    const discount = document.createElement("small");
+    discount.textContent =
+      voucher.discount_type === "percentage"
+        ? "Diskon: " + voucher.discount_value + "%"
+        : "Diskon: " + formatRupiah(voucher.discount_value);
+
+    const minimum = document.createElement("small");
+    minimum.textContent =
+      "Minimal pembelian: " +
+      formatRupiah(voucher.min_purchase);
+
+    const validity = document.createElement("small");
+    validity.textContent =
+      "Berlaku: " +
+      new Date(voucher.starts_at).toLocaleString("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta"
+      }) +
+      " sampai " +
+      new Date(voucher.ends_at).toLocaleString("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta"
+      });
+
+    const usage = document.createElement("small");
+    usage.textContent =
+      "Penggunaan: " + voucher.used_count +
+      " / " + (voucher.max_uses ?? "Tidak terbatas");
+
+    const status = document.createElement("div");
+    status.className =
+      voucher.is_active ? "status" : "status off";
+
+    status.textContent =
+      voucher.is_active ? "Aktif" : "Nonaktif";
+
+    info.append(
+      code,
+      discount,
+      minimum,
+      validity,
+      usage,
+      status
+    );
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const edit = document.createElement("button");
+    edit.textContent = "Edit";
+    edit.onclick = () => editVoucher(voucher);
+
+    const toggle = document.createElement("button");
+    toggle.className = "success";
+    toggle.textContent =
+      voucher.is_active ? "Nonaktifkan" : "Aktifkan";
+
+    toggle.onclick = () => toggleVoucher(voucher);
+
+    const remove = document.createElement("button");
+    remove.className = "danger";
+    remove.textContent = "Hapus";
+    remove.onclick = () => deleteVoucher(voucher);
+
+    actions.append(edit, toggle, remove);
+    row.append(info, actions);
+
+    list.appendChild(row);
+  });
+}
+
+// SIMPAN VOUCHER BARU ATAU EDIT
+
+async function saveVoucher() {
+  const id = document.getElementById("voucherId").value;
+
+  const code = document.getElementById("voucherCode")
+    .value.trim().toUpperCase();
+
+  const type = document.getElementById("voucherType").value;
+
+  const value = Number(
+    document.getElementById("voucherValue").value
+  );
+
+  const minPurchase = Number(
+    document.getElementById("voucherMinPurchase").value
+  );
+
+  const maxUsesInput =
+    document.getElementById("voucherMaxUses").value;
+
+  const maxUses = maxUsesInput === ""
+    ? null
+    : Number(maxUsesInput);
+
+  const startInput =
+    document.getElementById("voucherStart").value;
+
+  const endInput =
+    document.getElementById("voucherEnd").value;
+
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
+    voucherMessage(
+      "Kode harus 3–30 karakter dan hanya menggunakan huruf, angka, - atau _."
+    );
+    return;
+  }
+
+  if (!Number.isFinite(value) || value <= 0) {
+    voucherMessage("Nilai diskon harus lebih dari 0.");
+    return;
+  }
+
+  if (type === "percentage" && value > 100) {
+    voucherMessage("Diskon persentase maksimal 100%.");
+    return;
+  }
+
+  if (
+    !Number.isFinite(minPurchase) ||
+    minPurchase < 0
+  ) {
+    voucherMessage("Minimal pembelian tidak valid.");
+    return;
+  }
+
+  if (
+    maxUses !== null &&
+    (!Number.isInteger(maxUses) || maxUses < 1)
+  ) {
+    voucherMessage("Batas penggunaan harus bilangan bulat positif.");
+    return;
+  }
+
+  if (!startInput || !endInput) {
+    voucherMessage("Tanggal mulai dan berakhir wajib diisi.");
+    return;
+  }
+
+  const startsAt = new Date(startInput);
+  const endsAt = new Date(endInput);
+
+  if (
+    Number.isNaN(startsAt.getTime()) ||
+    Number.isNaN(endsAt.getTime()) ||
+    endsAt <= startsAt
+  ) {
+    voucherMessage("Tanggal berakhir harus setelah tanggal mulai.");
+    return;
+  }
+
+  const values = {
+    code,
+    discount_type: type,
+    discount_value: value,
+    min_purchase: minPurchase,
+    max_uses: maxUses,
+    starts_at: startsAt.toISOString(),
+    ends_at: endsAt.toISOString()
+  };
+
+  const button = document.querySelector(
+    'button[onclick="saveVoucher()"]'
+  );
+
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+
+  try {
+    let result;
+
+    if (id) {
+      result = await db
+        .from("wmk_vouchers")
+        .update(values)
+        .eq("id", id);
+    } else {
+      result = await db
+        .from("wmk_vouchers")
+        .insert(values);
+    }
+
+    if (result.error) {
+      throw result.error;
+    }
+
+    resetVoucherForm();
+    await loadVouchers();
+
+    voucherMessage("Voucher berhasil disimpan.");
+
+  } catch (error) {
+    console.error("Gagal menyimpan voucher:", error);
+
+    voucherMessage(
+      "Gagal menyimpan voucher: " + error.message
+    );
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Simpan Voucher";
+  }
+}
+
+// EDIT VOUCHER
+
+function editVoucher(voucher) {
+  document.getElementById("voucherId").value =
+    voucher.id;
+
+  document.getElementById("voucherCode").value =
+    voucher.code;
+
+  document.getElementById("voucherType").value =
+    voucher.discount_type;
+
+  document.getElementById("voucherValue").value =
+    voucher.discount_value;
+
+  document.getElementById("voucherMinPurchase").value =
+    voucher.min_purchase;
+
+  document.getElementById("voucherMaxUses").value =
+    voucher.max_uses ?? "";
+
+  document.getElementById("voucherStart").value =
+    toLocalDateTime(voucher.starts_at);
+
+  document.getElementById("voucherEnd").value =
+    toLocalDateTime(voucher.ends_at);
+
+  document.getElementById("voucherFormTitle").textContent =
+    "Edit Voucher";
+
+  voucherMessage("Sedang mengedit " + voucher.code);
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+// RESET FORM
+
+function resetVoucherForm() {
+  document.getElementById("voucherId").value = "";
+  document.getElementById("voucherCode").value = "";
+  document.getElementById("voucherType").value = "percentage";
+  document.getElementById("voucherValue").value = "";
+  document.getElementById("voucherMinPurchase").value = "0";
+  document.getElementById("voucherMaxUses").value = "";
+  document.getElementById("voucherStart").value = "";
+  document.getElementById("voucherEnd").value = "";
+
+  document.getElementById("voucherFormTitle").textContent =
+    "Buat Voucher Baru";
+
+  voucherMessage("");
+}
+
+// AKTIFKAN / NONAKTIFKAN VOUCHER
+
+async function toggleVoucher(voucher) {
+  const { error } = await db
+    .from("wmk_vouchers")
+    .update({ is_active: !voucher.is_active })
+    .eq("id", voucher.id);
+
+  if (error) {
+    voucherMessage(
+      "Gagal mengubah status: " + error.message
+    );
+    return;
+  }
+
+  await loadVouchers();
+
+  voucherMessage("Status voucher berhasil diperbarui.");
+}
+
+// HAPUS VOUCHER
+
+async function deleteVoucher(voucher) {
+  if (
+    !confirm(
+      "Yakin ingin menghapus voucher " +
+      voucher.code + "?"
+    )
+  ) {
+    return;
+  }
+
+  const { error } = await db
+    .from("wmk_vouchers")
+    .delete()
+    .eq("id", voucher.id);
+
+  if (error) {
+    voucherMessage(
+      "Gagal menghapus voucher: " + error.message
+    );
+    return;
+  }
+
+  await loadVouchers();
+
+  resetVoucherForm();
+
+  voucherMessage("Voucher berhasil dihapus.");
 }
 
 // CATERING
