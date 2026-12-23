@@ -157,6 +157,45 @@ button:hover { opacity: .85; }
   margin: 5px 0;
 }
 
+  .summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.summary-box {
+  background: #fff8ed;
+  border: 1px solid #f0e3d5;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.summary-box small {
+  color: #777;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.summary-box strong {
+  font-size: 22px;
+  color: #721f26;
+}
+
+.summary-box.omzet strong {
+  color: #267447;
+}
+
+@media(max-width:600px) {
+  .summary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .summary-box strong {
+    font-size: 18px;
+  }
+}
+
 @media(max-width:600px) {
   header {
     align-items: flex-start;
@@ -253,8 +292,41 @@ button:hover { opacity: .85; }
       <h3>Daftar Menu</h3>
       <div id="menuList">Memuat menu...</div>
     </div>
+<!-- REKAP OMZET HARIAN -->
+<div class="card">
+  <h3>Rekap Omzet Harian</h3>
+  <p>Ringkasan transaksi berdasarkan tanggal yang dipilih.</p>
 
-    <!-- RIWAYAT PESANAN -->
+  <label>Pilih Tanggal</label>
+  <input type="date" id="orderDate"
+    onchange="loadOrders()">
+
+  <div class="summary-grid">
+
+    <div class="summary-box omzet">
+      <small>Omzet Hari Ini</small>
+      <strong id="dailyRevenue">Rp0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Total Pesanan</small>
+      <strong id="totalOrders">0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Pesanan Selesai</small>
+      <strong id="completedOrders">0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Pesanan Dibatalkan</small>
+      <strong id="cancelledOrders">0</strong>
+    </div>
+
+  </div>
+</div>
+    
+    <h3>Daftar Pesanan</h3>
     <div class="card">
       <h3>Riwayat Pesanan</h3>
       <p>Daftar pesanan pelanggan dari website WMK.</p>
@@ -636,13 +708,57 @@ async function deleteMenu(menu) {
 
 // RIWAYAT PESANAN
 
+
+// MENGAMBIL TANGGAL WIB
+function getWIBDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+
+  const values = {};
+  parts.forEach(part => {
+    values[part.type] = part.value;
+  });
+
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+// FORMAT RUPIAH
+function formatRupiah(value) {
+  return "Rp" + Number(value || 0).toLocaleString("id-ID");
+}
+
+// MEMUAT PESANAN DAN REKAP OMZET
 async function loadOrders() {
   const list = document.getElementById("orderList");
+  const dateInput = document.getElementById("orderDate");
+
+  if (!dateInput.value) {
+    dateInput.value = getWIBDate();
+  }
+
+  const selectedDate = dateInput.value;
+
   list.textContent = "Memuat riwayat pesanan...";
+
+  // Batas awal dan akhir tanggal WIB.
+  // WIB adalah UTC+7.
+  const startDate = new Date(
+    `${selectedDate}T00:00:00+07:00`
+  );
+
+  const endDate = new Date(
+    startDate.getTime() + 24 * 60 * 60 * 1000
+  );
 
   const { data, error } = await db
     .from("wmk_orders")
     .select("*, wmk_order_items(*)")
+    .gte("created_at", startDate.toISOString())
+    .lt("created_at", endDate.toISOString())
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -651,14 +767,44 @@ async function loadOrders() {
     return;
   }
 
+  const orders = data || [];
+
+  // HITUNG REKAP
+  const completed = orders.filter(
+    order => order.status === "Selesai"
+  );
+
+  const cancelled = orders.filter(
+    order => order.status === "Dibatalkan"
+  );
+
+  const revenue = completed.reduce(
+    (sum, order) => sum + Number(order.total || 0),
+    0
+  );
+
+  document.getElementById("dailyRevenue").textContent =
+    formatRupiah(revenue);
+
+  document.getElementById("totalOrders").textContent =
+    orders.length;
+
+  document.getElementById("completedOrders").textContent =
+    completed.length;
+
+  document.getElementById("cancelledOrders").textContent =
+    cancelled.length;
+
+  // TAMPILKAN DAFTAR PESANAN
   list.innerHTML = "";
 
-  if (!data || data.length === 0) {
-    list.textContent = "Belum ada riwayat pesanan.";
+  if (orders.length === 0) {
+    list.textContent =
+      "Belum ada pesanan pada tanggal ini.";
     return;
   }
 
-  data.forEach(order => {
+  orders.forEach(order => {
     const row = document.createElement("div");
     row.className = "order-row";
 
@@ -678,7 +824,11 @@ async function loadOrders() {
     const date = document.createElement("div");
     date.className = "order-meta";
     date.textContent = order.created_at
-      ? "Tanggal: " + new Date(order.created_at).toLocaleString("id-ID")
+      ? "Tanggal: " +
+        new Date(order.created_at).toLocaleString(
+          "id-ID",
+          { timeZone: "Asia/Jakarta" }
+        )
       : "Tanggal tidak tersedia";
 
     const orderType = document.createElement("div");
@@ -696,13 +846,15 @@ async function loadOrders() {
       const li = document.createElement("li");
       li.textContent =
         item.item_name + " × " + item.quantity +
-        " — Rp" +
-        Number(item.subtotal).toLocaleString("id-ID");
+        " — " + formatRupiah(item.subtotal);
+
       itemsList.appendChild(li);
     });
 
-    if (!order.wmk_order_items ||
-        order.wmk_order_items.length === 0) {
+    if (
+      !order.wmk_order_items ||
+      order.wmk_order_items.length === 0
+    ) {
       const li = document.createElement("li");
       li.textContent = "Rincian item belum tersedia.";
       itemsList.appendChild(li);
@@ -711,11 +863,12 @@ async function loadOrders() {
     const total = document.createElement("div");
     total.className = "order-total";
     total.textContent =
-      "Total: Rp" + Number(order.total || 0).toLocaleString("id-ID");
+      "Total: " + formatRupiah(order.total);
 
     const notes = document.createElement("div");
     notes.className = "order-meta";
-    notes.textContent = "Catatan: " + (order.notes || "-");
+    notes.textContent =
+      "Catatan: " + (order.notes || "-");
 
     info.append(
       title,
@@ -746,8 +899,13 @@ async function loadOrders() {
     const updateButton = document.createElement("button");
     updateButton.className = "success";
     updateButton.textContent = "Simpan Status";
+
     updateButton.onclick = () =>
-      updateOrderStatus(order.id, statusSelect.value, updateButton);
+      updateOrderStatus(
+        order.id,
+        statusSelect.value,
+        updateButton
+      );
 
     actions.append(statusSelect, updateButton);
     row.append(info, actions);
