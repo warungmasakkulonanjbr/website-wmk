@@ -436,84 +436,116 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <div id="orderList">Memuat riwayat pesanan...</div>
     </div>
 
+
 <!-- PENGELOLAAN VOUCHER -->
 
-<div class="voucher-form-grid">
-  <div>
-    <label>Jenis Promo</label>
-    <select id="voucherType" onchange="handleVoucherTypeChange()">
-      <option value="percentage">Diskon Persentase (%)</option>
-      <option value="fixed">Potongan Rupiah (Rp)</option>
-      <option value="free_item">Gratis Produk</option>
-    </select>
-  </div>
+<div class="card">
+  <h3 id="voucherFormTitle">Buat Voucher Baru</h3>
 
-  <div id="voucherValueField">
-    <label>Nilai Diskon</label>
-    <input
-      type="number"
-      id="voucherValue"
-      min="1"
-      placeholder="Contoh: 10"
+  <input type="hidden" id="voucherId">
+
+  <label>Kode Voucher</label>
+  <input
+    id="voucherCode"
+    placeholder="Contoh: WMKHEMAT10"
+    maxlength="30"
+    style="text-transform:uppercase"
+  >
+
+  <div class="voucher-form-grid">
+
+    <div>
+      <label>Jenis Promo</label>
+      <select id="voucherType" onchange="handleVoucherTypeChange()">
+        <option value="percentage">Diskon Persentase (%)</option>
+        <option value="fixed">Potongan Rupiah (Rp)</option>
+        <option value="free_item">Gratis Produk</option>
+      </select>
+    </div>
+
+    <div id="voucherValueField">
+      <label>Nilai Diskon</label>
+      <input
+        type="number"
+        id="voucherValue"
+        min="1"
+        placeholder="Contoh: 10"
+      >
+    </div>
+
+    <div
+      id="voucherFreeItemFields"
+      class="hidden"
+      style="grid-column:1 / -1;"
     >
-  </div>
+      <div class="voucher-form-grid">
+        <div>
+          <label>Pilih Produk Gratis</label>
+          <select id="voucherFreeItem">
+            <option value="">Memuat daftar menu...</option>
+          </select>
+        </div>
 
-  <div id="voucherFreeItemFields"
-       class="hidden"
-       style="grid-column: 1 / -1;">
-
-    <div class="voucher-form-grid">
-      <div>
-        <label>Pilih Produk Gratis</label>
-        <select id="voucherFreeItem">
-          <option value="">Memuat daftar menu...</option>
-        </select>
-      </div>
-
-      <div>
-        <label>Jumlah Produk Gratis</label>
-        <input
-          type="number"
-          id="voucherFreeItemQuantity"
-          min="1"
-          step="1"
-          value="1"
-        >
+        <div>
+          <label>Jumlah Produk Gratis</label>
+          <input
+            type="number"
+            id="voucherFreeItemQuantity"
+            min="1"
+            step="1"
+            value="1"
+          >
+        </div>
       </div>
     </div>
+
+    <div>
+      <label>Minimal Pembelian (Rp)</label>
+      <input
+        type="number"
+        id="voucherMinPurchase"
+        min="0"
+        value="0"
+      >
+    </div>
+
+    <div>
+      <label>Batas Penggunaan</label>
+      <input
+        type="number"
+        id="voucherMaxUses"
+        min="1"
+        placeholder="Kosongkan jika tidak terbatas"
+      >
+    </div>
+
+    <div>
+      <label>Mulai Berlaku</label>
+      <input type="datetime-local" id="voucherStart">
+    </div>
+
+    <div>
+      <label>Berakhir</label>
+      <input type="datetime-local" id="voucherEnd">
+    </div>
+
   </div>
 
-  <div>
-    <label>Minimal Pembelian (Rp)</label>
-    <input
-      type="number"
-      id="voucherMinPurchase"
-      min="0"
-      value="0"
-    >
-  </div>
+  <!-- TOMBOL SIMPAN DAN BATAL -->
+  <button onclick="saveVoucher()">Simpan Voucher</button>
+  <button class="secondary" onclick="resetVoucherForm()">Batal</button>
 
-  <div>
-    <label>Batas Penggunaan</label>
-    <input
-      type="number"
-      id="voucherMaxUses"
-      min="1"
-      placeholder="Kosongkan jika tidak terbatas"
-    >
-  </div>
-
-  <div>
-    <label>Mulai Berlaku</label>
-    <input type="datetime-local" id="voucherStart">
-  </div>
-
-  <div>
-    <label>Berakhir</label>
-    <input type="datetime-local" id="voucherEnd">
-  </div>
+  <div id="voucherMessage"></div>
 </div>
 
+<div class="card">
+  <h3>Daftar Voucher & Promo</h3>
+  <p>Kelola kode promo yang tersedia untuk pelanggan WMK.</p>
+
+  <button onclick="loadVouchers()">Muat Ulang Voucher</button>
+
+  <div id="voucherList">Memuat voucher...</div>
+</div>
 
 <script>
 const SUPABASE_URL =
