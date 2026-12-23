@@ -561,30 +561,6 @@ async function loadSalesChart() {
   });
 }
 
-  // Mengambil bulan sekarang berdasarkan WIB
-  const currentMonth = getWIBMonth();
-  const [currentYear, currentMonthNumber] =
-    currentMonth.split("-").map(Number);
-
-  // Mengambil rentang 12 bulan terakhir
-  const currentIndex =
-    currentYear * 12 + currentMonthNumber - 1;
-
-  const firstIndex = currentIndex - 11;
-
-  const startYear = Math.floor(firstIndex / 12);
-  const startMonth = firstIndex % 12 + 1;
-
-  const nextIndex = currentIndex + 1;
-  const endYear = Math.floor(nextIndex / 12);
-  const endMonth = nextIndex % 12 + 1;
-
-  function monthStart(year, month) {
-    return new Date(
-      `${year}-${String(month).padStart(2, "0")}-01T00:00:00+07:00`
-    );
-  }
-
   const startDate = monthStart(startYear, startMonth);
   const endDate = monthStart(endYear, endMonth);
 
