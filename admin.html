@@ -8,7 +8,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  
+
 <style>
 * { box-sizing: border-box; }
 
@@ -70,6 +70,7 @@ button {
 }
 
 button:hover { opacity: .85; }
+button:disabled { opacity: .6; cursor: not-allowed; }
 .secondary { background: #555; }
 .danger { background: #b3261e; }
 .success { background: #267447; }
@@ -158,7 +159,7 @@ button:hover { opacity: .85; }
   margin: 5px 0;
 }
 
-  .summary-grid {
+.summary-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
@@ -187,20 +188,21 @@ button:hover { opacity: .85; }
   color: #267447;
 }
 
-@media(max-width:600px) {
-  .summary-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .summary-box strong {
-    font-size: 18px;
-  }
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 320px;
 }
 
 @media(max-width:600px) {
   header {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .container {
+    width: 94%;
+    margin: 18px auto;
   }
 
   .card { padding: 16px; }
@@ -211,6 +213,22 @@ button:hover { opacity: .85; }
   }
 
   .actions button { font-size: 12px; }
+
+  .summary-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .summary-box {
+    padding: 12px;
+  }
+
+  .summary-box strong {
+    font-size: 18px;
+  }
+
+  .chart-container {
+    height: 280px;
+  }
 }
 </style>
 </head>
@@ -293,90 +311,84 @@ button:hover { opacity: .85; }
       <h3>Daftar Menu</h3>
       <div id="menuList">Memuat menu...</div>
     </div>
-<!-- REKAP OMZET HARIAN -->
-<div class="card">
-  <h3>Rekap Omzet Harian</h3>
-  <p>Ringkasan transaksi berdasarkan tanggal yang dipilih.</p>
 
-  <label>Pilih Tanggal</label>
-  <input type="date" id="orderDate"
-    onchange="loadOrders()">
-
-  <div class="summary-grid">
-
-    <div class="summary-box omzet">
-      <small>Omzet Hari Ini</small>
-      <strong id="dailyRevenue">Rp0</strong>
-    </div>
-
-    <div class="summary-box">
-      <small>Total Pesanan</small>
-      <strong id="totalOrders">0</strong>
-    </div>
-
-    <div class="summary-box">
-      <small>Pesanan Selesai</small>
-      <strong id="completedOrders">0</strong>
-    </div>
-
-    <div class="summary-box">
-      <small>Pesanan Dibatalkan</small>
-      <strong id="cancelledOrders">0</strong>
-    </div>
-
-  </div>
-</div>
-
-
-<!-- REKAP OMZET BULANAN -->
-<div class="card">
-  <h3>Rekap Omzet Bulanan</h3>
-  <p>Ringkasan transaksi berdasarkan bulan yang dipilih.</p>
-
-  <label>Pilih Bulan</label>
-  <input type="month" id="orderMonth"
-    onchange="loadMonthlyOrders()">
-
-  <div class="summary-grid">
-
-    <div class="summary-box omzet">
-      <small>Omzet Bulanan</small>
-      <strong id="monthlyRevenue">Rp0</strong>
-    </div>
-
-    <div class="summary-box">
-      <small>Total Pesanan</small>
-      <strong id="monthlyTotalOrders">0</strong>
-    </div>
-
-    <div class="summary-box">
-      <small>Pesanan Selesai</small>
-      <strong id="monthlyCompletedOrders">0</strong>
-    </div>
-
-    <div class="summary-box">
-      <small>Pesanan Dibatalkan</small>
-      <strong id="monthlyCancelledOrders">0</strong>
-    </div>
-
-  </div>
-</div>
-
-
-<!-- GRAFIK OMZET 12 BULAN -->
-<div class="card">
-  <h3>Grafik Penjualan WMK</h3>
-  <p>Tren omzet 12 bulan terakhir berdasarkan pesanan selesai.</p>
-
-  <div style="position:relative; width:100%; height:320px;">
-    <canvas id="salesChart"></canvas>
-  </div>
-</div>
-
-    
-    <h3>Daftar Pesanan</h3>
+    <!-- REKAP OMZET HARIAN -->
     <div class="card">
-      <h3>Riwayat Pesanan</h3>
+      <h3>Rekap Omzet Harian</h3>
+      <p>Ringkasan transaksi berdasarkan tanggal yang dipilih.</p>
+
+      <label>Pilih Tanggal</label>
+      <input type="date" id="orderDate"
+        onchange="loadOrders()">
+
+      <div class="summary-grid">
+        <div class="summary-box omzet">
+          <small>Omzet Harian</small>
+          <strong id="dailyRevenue">Rp0</strong>
+        </div>
+
+        <div class="summary-box">
+          <small>Total Pesanan</small>
+          <strong id="totalOrders">0</strong>
+        </div>
+
+        <div class="summary-box">
+          <small>Pesanan Selesai</small>
+          <strong id="completedOrders">0</strong>
+        </div>
+
+        <div class="summary-box">
+          <small>Pesanan Dibatalkan</small>
+          <strong id="cancelledOrders">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- REKAP OMZET BULANAN -->
+    <div class="card">
+      <h3>Rekap Omzet Bulanan</h3>
+      <p>Ringkasan transaksi berdasarkan bulan yang dipilih.</p>
+
+      <label>Pilih Bulan</label>
+      <input type="month" id="orderMonth"
+        onchange="loadMonthlyOrders()">
+
+      <div class="summary-grid">
+        <div class="summary-box omzet">
+          <small>Omzet Bulanan</small>
+          <strong id="monthlyRevenue">Rp0</strong>
+        </div>
+
+        <div class="summary-box">
+          <small>Total Pesanan</small>
+          <strong id="monthlyTotalOrders">0</strong>
+        </div>
+
+        <div class="summary-box">
+          <small>Pesanan Selesai</small>
+          <strong id="monthlyCompletedOrders">0</strong>
+        </div>
+
+        <div class="summary-box">
+          <small>Pesanan Dibatalkan</small>
+          <strong id="monthlyCancelledOrders">0</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- GRAFIK OMZET 2027 -->
+    <div class="card">
+      <h3>Grafik Penjualan WMK Tahun 2027</h3>
+      <p>Omzet setiap bulan berdasarkan pesanan yang sudah selesai.</p>
+
+      <div class="chart-container">
+        <canvas id="salesChart"></canvas>
+      </div>
+    </div>
+
+    <!-- RIWAYAT PESANAN -->
+    <div class="card">
+      <h3>Daftar Pesanan</h3>
       <p>Daftar pesanan pelanggan dari website WMK.</p>
       <button onclick="loadOrders()">Muat Ulang Pesanan</button>
       <div id="orderList">Memuat riwayat pesanan...</div>
@@ -397,7 +409,7 @@ const SUPABASE_URL =
   "https://yzpjvhwnqcjomphrlryw.supabase.co";
 
 const SUPABASE_KEY =
-  "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
+  "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9M";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -451,16 +463,15 @@ async function checkAdmin() {
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
 
-loadMenus();
-loadPackages();
-loadOrders();
-loadMonthlyOrders();
-loadSalesChart();
+  loadMenus();
+  loadPackages();
+  loadOrders();
+  loadMonthlyOrders();
+  loadSalesChart();
 }
 
-  
-
 // GRAFIK OMZET JANUARI - DESEMBER 2027
+
 let salesChart = null;
 
 async function loadSalesChart() {
@@ -561,85 +572,7 @@ async function loadSalesChart() {
   });
 }
 
-  // Menghitung omzet pesanan yang selesai
-  (data || []).forEach(order => {
-    if (order.status !== "Selesai") return;
-
-    const date = new Date(order.created_at);
-
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jakarta",
-      year: "numeric",
-      month: "2-digit"
-    }).formatToParts(date);
-
-    const values = {};
-    parts.forEach(part => {
-      values[part.type] = part.value;
-    });
-
-    const key = `${values.year}-${values.month}`;
-    const index = monthKeys.indexOf(key);
-
-    if (index !== -1) {
-      revenues[index] += Number(order.total || 0);
-    }
-  });
-
-  // Hapus grafik lama sebelum membuat grafik baru
-  if (salesChart) {
-    salesChart.destroy();
-  }
-
-  salesChart = new Chart(canvas, {
-    type: "bar",
-
-    data: {
-      labels: labels,
-
-      datasets: [{
-        label: "Omzet",
-        data: revenues,
-        backgroundColor: "#a52b31",
-        borderRadius: 6,
-        maxBarThickness: 42
-      }]
-    },
-
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-
-      plugins: {
-        legend: {
-          display: false
-        },
-
-        tooltip: {
-          callbacks: {
-            label: function(context) {
-              return "Omzet: " +
-                formatRupiah(context.raw);
-            }
-          }
-        }
-      },
-
-      scales: {
-        y: {
-          beginAtZero: true,
-
-          ticks: {
-            callback: function(value) {
-              return "Rp" +
-                Number(value).toLocaleString("id-ID");
-            }
-          }
-        }
-      }
-    }
-  });
-}
+// LOGIN DAN LOGOUT
 
 function showLogin() {
   document.getElementById("loginSection").classList.remove("hidden");
@@ -939,10 +872,8 @@ async function deleteMenu(menu) {
   showMessage("Menu berhasil dihapus.");
 }
 
-// RIWAYAT PESANAN
+// TANGGAL WIB
 
-
-// MENGAMBIL TANGGAL WIB
 function getWIBDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -960,12 +891,13 @@ function getWIBDate() {
 }
 
 // FORMAT RUPIAH
+
 function formatRupiah(value) {
   return "Rp" + Number(value || 0).toLocaleString("id-ID");
 }
 
+// BULAN WIB
 
-// MENGAMBIL BULAN WIB
 function getWIBMonth() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -981,7 +913,8 @@ function getWIBMonth() {
   return `${values.year}-${values.month}`;
 }
 
-// MEMUAT REKAP OMZET BULANAN
+// REKAP OMZET BULANAN
+
 async function loadMonthlyOrders() {
   const monthInput = document.getElementById("orderMonth");
 
@@ -992,7 +925,6 @@ async function loadMonthlyOrders() {
   const selectedMonth = monthInput.value;
   const [year, month] = selectedMonth.split("-").map(Number);
 
-  // Batas awal bulan dan awal bulan berikutnya dalam WIB
   const startDate = new Date(
     `${selectedMonth}-01T00:00:00+07:00`
   );
@@ -1053,8 +985,9 @@ async function loadMonthlyOrders() {
   document.getElementById("monthlyCancelledOrders").textContent =
     cancelled.length;
 }
-  
-// MEMUAT PESANAN DAN REKAP OMZET
+
+// REKAP DAN RIWAYAT PESANAN
+
 async function loadOrders() {
   const list = document.getElementById("orderList");
   const dateInput = document.getElementById("orderDate");
@@ -1067,8 +1000,6 @@ async function loadOrders() {
 
   list.textContent = "Memuat riwayat pesanan...";
 
-  // Batas awal dan akhir tanggal WIB.
-  // WIB adalah UTC+7.
   const startDate = new Date(
     `${selectedDate}T00:00:00+07:00`
   );
@@ -1092,7 +1023,6 @@ async function loadOrders() {
 
   const orders = data || [];
 
-  // HITUNG REKAP
   const completed = orders.filter(
     order => order.status === "Selesai"
   );
@@ -1118,7 +1048,6 @@ async function loadOrders() {
   document.getElementById("cancelledOrders").textContent =
     cancelled.length;
 
-  // TAMPILKAN DAFTAR PESANAN
   list.innerHTML = "";
 
   if (orders.length === 0) {
@@ -1236,6 +1165,8 @@ async function loadOrders() {
   });
 }
 
+// UPDATE STATUS PESANAN
+
 async function updateOrderStatus(orderId, newStatus, button) {
   button.disabled = true;
   button.textContent = "Menyimpan...";
@@ -1253,10 +1184,11 @@ async function updateOrderStatus(orderId, newStatus, button) {
     return;
   }
 
-showMessage("Status pesanan berhasil diperbarui.");
-await loadOrders();
-await loadMonthlyOrders();
-await loadSalesChart();
+  showMessage("Status pesanan berhasil diperbarui.");
+
+  await loadOrders();
+  await loadMonthlyOrders();
+  await loadSalesChart();
 }
 
 // CATERING
