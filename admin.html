@@ -7,7 +7,8 @@
 <title>Admin WMK - Warung Masak Kulonan</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  
 <style>
 * { box-sizing: border-box; }
 
@@ -361,6 +362,17 @@ button:hover { opacity: .85; }
   </div>
 </div>
 
+
+<!-- GRAFIK OMZET 12 BULAN -->
+<div class="card">
+  <h3>Grafik Penjualan WMK</h3>
+  <p>Tren omzet 12 bulan terakhir berdasarkan pesanan selesai.</p>
+
+  <div style="position:relative; width:100%; height:320px;">
+    <canvas id="salesChart"></canvas>
+  </div>
+</div>
+
     
     <h3>Daftar Pesanan</h3>
     <div class="card">
@@ -439,10 +451,164 @@ async function checkAdmin() {
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
 
-  loadMenus();
-  loadPackages();
-  loadOrders();
-  loadMonthlyOrders();
+loadMenus();
+loadPackages();
+loadOrders();
+loadMonthlyOrders();
+loadSalesChart();
+}
+
+  
+// GRAFIK OMZET 12 BULAN TERAKHIR
+let salesChart = null;
+
+async function loadSalesChart() {
+  const canvas = document.getElementById("salesChart");
+
+  if (!canvas) return;
+
+  // Mengambil bulan sekarang berdasarkan WIB
+  const currentMonth = getWIBMonth();
+  const [currentYear, currentMonthNumber] =
+    currentMonth.split("-").map(Number);
+
+  // Mengambil rentang 12 bulan terakhir
+  const currentIndex =
+    currentYear * 12 + currentMonthNumber - 1;
+
+  const firstIndex = currentIndex - 11;
+
+  const startYear = Math.floor(firstIndex / 12);
+  const startMonth = firstIndex % 12 + 1;
+
+  const nextIndex = currentIndex + 1;
+  const endYear = Math.floor(nextIndex / 12);
+  const endMonth = nextIndex % 12 + 1;
+
+  function monthStart(year, month) {
+    return new Date(
+      `${year}-${String(month).padStart(2, "0")}-01T00:00:00+07:00`
+    );
+  }
+
+  const startDate = monthStart(startYear, startMonth);
+  const endDate = monthStart(endYear, endMonth);
+
+  const { data, error } = await db
+    .from("wmk_orders")
+    .select("created_at, total, status")
+    .gte("created_at", startDate.toISOString())
+    .lt("created_at", endDate.toISOString());
+
+  if (error) {
+    console.error("Gagal memuat grafik:", error.message);
+    return;
+  }
+
+  // Membuat daftar 12 bulan
+  const labels = [];
+  const monthKeys = [];
+  const revenues = Array(12).fill(0);
+
+  for (let i = 0; i < 12; i++) {
+    const date = new Date(
+      Date.UTC(startYear, startMonth - 1 + i, 1)
+    );
+
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth() + 1;
+
+    monthKeys.push(
+      `${year}-${String(month).padStart(2, "0")}`
+    );
+
+    labels.push(
+      new Intl.DateTimeFormat("id-ID", {
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC"
+      }).format(date)
+    );
+  }
+
+  // Menghitung omzet pesanan yang selesai
+  (data || []).forEach(order => {
+    if (order.status !== "Selesai") return;
+
+    const date = new Date(order.created_at);
+
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit"
+    }).formatToParts(date);
+
+    const values = {};
+    parts.forEach(part => {
+      values[part.type] = part.value;
+    });
+
+    const key = `${values.year}-${values.month}`;
+    const index = monthKeys.indexOf(key);
+
+    if (index !== -1) {
+      revenues[index] += Number(order.total || 0);
+    }
+  });
+
+  // Hapus grafik lama sebelum membuat grafik baru
+  if (salesChart) {
+    salesChart.destroy();
+  }
+
+  salesChart = new Chart(canvas, {
+    type: "bar",
+
+    data: {
+      labels: labels,
+
+      datasets: [{
+        label: "Omzet",
+        data: revenues,
+        backgroundColor: "#a52b31",
+        borderRadius: 6,
+        maxBarThickness: 42
+      }]
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          display: false
+        },
+
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return "Omzet: " +
+                formatRupiah(context.raw);
+            }
+          }
+        }
+      },
+
+      scales: {
+        y: {
+          beginAtZero: true,
+
+          ticks: {
+            callback: function(value) {
+              return "Rp" +
+                Number(value).toLocaleString("id-ID");
+            }
+          }
+        }
+      }
+    }
+  });
 }
 
 function showLogin() {
@@ -1057,9 +1223,10 @@ async function updateOrderStatus(orderId, newStatus, button) {
     return;
   }
 
-  showMessage("Status pesanan berhasil diperbarui.");
-  await loadOrders();
-  await loadMonthlyOrders();
+showMessage("Status pesanan berhasil diperbarui.");
+await loadOrders();
+await loadMonthlyOrders();
+await loadSalesChart();
 }
 
 // CATERING
