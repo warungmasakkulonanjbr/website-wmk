@@ -1232,6 +1232,29 @@ async function loadOrders() {
     orderType.className = "order-meta";
     orderType.textContent =
       "Jenis pesanan: " + (order.order_type || "-");
+    const deliverySchedule = document.createElement("div");
+deliverySchedule.className = "order-meta";
+
+if (order.order_type === "Delivery") {
+  const deliveryDate = order.delivery_date
+    ? new Date(order.delivery_date + "T00:00:00")
+        .toLocaleDateString("id-ID", {
+          day: "2-digit",
+          month: "long",
+          year: "numeric"
+        })
+    : "-";
+
+  const deliveryTime = order.delivery_time
+    ? order.delivery_time.substring(0, 5)
+    : "-";
+
+  deliverySchedule.textContent =
+    "Jadwal Pengantaran: " +
+    deliveryDate + " pukul " + deliveryTime;
+} else {
+  deliverySchedule.textContent = "";
+}
 
     const itemsTitle = document.createElement("strong");
     itemsTitle.textContent = "Rincian pesanan:";
@@ -1268,15 +1291,16 @@ async function loadOrders() {
       "Catatan: " + (order.notes || "-");
 
     info.append(
-      title,
-      customer,
-      date,
-      orderType,
-      itemsTitle,
-      itemsList,
-      total,
-      notes
-    );
+  title,
+  customer,
+  date,
+  orderType,
+  deliverySchedule,
+  itemsTitle,
+  itemsList,
+  total,
+  notes
+);
 
     const actions = document.createElement("div");
     actions.className = "actions";
