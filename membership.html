@@ -1,0 +1,443 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Membership WMK - Warung Masak Kulonan</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #fff8e9;
+      color: #3b2020;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 430px;
+      background: white;
+      padding: 30px;
+      border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(70, 20, 20, 0.12);
+    }
+
+    .brand {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    .brand h1 {
+      color: #781d29;
+      margin-bottom: 5px;
+      font-size: 27px;
+    }
+
+    .brand p {
+      color: #777;
+      font-size: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .tabs button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 9px;
+      background: #eee;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .tabs button.active {
+      background: #781d29;
+      color: white;
+    }
+
+    label {
+      display: block;
+      font-weight: bold;
+      margin: 14px 0 7px;
+      font-size: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #ddd;
+      border-radius: 9px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #781d29;
+    }
+
+    .main-button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 22px;
+      border: none;
+      border-radius: 9px;
+      background: #781d29;
+      color: white;
+      font-weight: bold;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .main-button:hover {
+      background: #5d1520;
+    }
+
+    .message {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      line-height: 1.5;
+    }
+
+    .back {
+      display: block;
+      text-align: center;
+      margin-top: 22px;
+      color: #781d29;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .note {
+      font-size: 12px;
+      color: #777;
+      margin-top: 6px;
+    }
+
+    #accountPanel {
+      display: none;
+      text-align: center;
+    }
+
+    #accountPanel h2 {
+      color: #781d29;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="brand">
+    <h1>MEMBERSHIP WMK</h1>
+    <p>Warung Masak Kulonan</p>
+    <p>Langganan catering jadi lebih mudah!</p>
+  </div>
+
+  <div id="authPanel">
+
+    <div class="tabs">
+      <button id="registerTab" class="active" type="button"
+        onclick="showForm('register')">Daftar</button>
+
+      <button id="loginTab" type="button"
+        onclick="showForm('login')">Login</button>
+    </div>
+
+    <form id="registerForm">
+
+      <label>Nama Lengkap</label>
+      <input
+        id="fullName"
+        type="text"
+        placeholder="Masukkan nama lengkap"
+        required
+      >
+
+      <label>Nomor WhatsApp</label>
+      <input
+        id="registerPhone"
+        type="tel"
+        placeholder="081234567890"
+        maxlength="14"
+        required
+      >
+
+      <p class="note">Gunakan nomor yang diawali 08.</p>
+
+      <label>Password</label>
+      <input
+        id="registerPassword"
+        type="password"
+        placeholder="Minimal 6 karakter"
+        minlength="6"
+        required
+      >
+
+      <button class="main-button" type="submit">
+        Daftar Member
+      </button>
+
+    </form>
+
+    <form id="loginForm" style="display:none">
+
+      <label>Nomor WhatsApp</label>
+      <input
+        id="loginPhone"
+        type="tel"
+        placeholder="081234567890"
+        maxlength="14"
+        required
+      >
+
+      <label>Password</label>
+      <input
+        id="loginPassword"
+        type="password"
+        placeholder="Masukkan password"
+        required
+      >
+
+      <button class="main-button" type="submit">
+        Login Member
+      </button>
+
+    </form>
+
+    <div id="message" class="message"></div>
+
+  </div>
+
+  <div id="accountPanel">
+    <h2>Login Berhasil!</h2>
+    <p>Akun Membership WMK sudah aktif.</p>
+    <p id="accountPhone"></p>
+
+    <button class="main-button" onclick="logout()">
+      Keluar
+    </button>
+  </div>
+
+  <a href="index.html" class="back">
+    ← Kembali ke Website WMK
+  </a>
+
+</div>
+
+<script>
+  const SUPABASE_URL =
+    "https://yzpjvhwnqcjomphrlryw.supabase.co";
+
+  const SUPABASE_KEY =
+    "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
+
+  const db = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+  function normalizePhone(phone) {
+    const clean = phone.replace(/\D/g, "");
+
+    if (!/^08[0-9]{8,12}$/.test(clean)) {
+      throw new Error(
+        "Nomor WhatsApp harus menggunakan format 08 yang benar."
+      );
+    }
+
+    return "+62" + clean.substring(1);
+  }
+
+  function showMessage(message, success = false) {
+    const box = document.getElementById("message");
+
+    box.style.display = "block";
+    box.style.background = success ? "#dcfce7" : "#fee2e2";
+    box.style.color = success ? "#166534" : "#991b1b";
+    box.textContent = message;
+  }
+
+  function showForm(type) {
+    const register = type === "register";
+
+    document.getElementById("registerForm").style.display =
+      register ? "block" : "none";
+
+    document.getElementById("loginForm").style.display =
+      register ? "none" : "block";
+
+    document.getElementById("registerTab").classList.toggle(
+      "active", register
+    );
+
+    document.getElementById("loginTab").classList.toggle(
+      "active", !register
+    );
+
+    document.getElementById("message").style.display = "none";
+  }
+
+  document.getElementById("registerForm")
+    .addEventListener("submit", async function(event) {
+
+      event.preventDefault();
+
+      const button = this.querySelector("button");
+      button.disabled = true;
+      button.textContent = "Memproses...";
+
+      try {
+        const fullName = document
+          .getElementById("fullName")
+          .value.trim();
+
+        const phoneLocal = document
+          .getElementById("registerPhone")
+          .value.trim();
+
+        const password = document
+          .getElementById("registerPassword")
+          .value;
+
+        if (!fullName) {
+          throw new Error("Nama lengkap wajib diisi.");
+        }
+
+        const phone = normalizePhone(phoneLocal);
+
+        const { data, error } = await db.auth.signUp({
+          phone: phone,
+          password: password,
+          options: {
+            data: {
+              full_name: fullName,
+              phone_local: phoneLocal
+            }
+          }
+        });
+
+        if (error) throw error;
+
+        if (!data.session) {
+          showMessage(
+            "Akun telah dibuat, tetapi sesi login belum tersedia. Periksa kembali pengaturan konfirmasi Phone di Supabase.",
+            false
+          );
+        } else {
+          showMessage(
+            "Pendaftaran berhasil! Selamat bergabung dengan Membership WMK.",
+            true
+          );
+
+          document.getElementById("registerForm").reset();
+
+          document.getElementById("authPanel").style.display = "none";
+          document.getElementById("accountPanel").style.display = "block";
+
+          document.getElementById("accountPhone").textContent =
+            "Nomor WhatsApp: " + phoneLocal;
+        }
+
+      } catch (error) {
+        showMessage(error.message);
+      }
+
+      button.disabled = false;
+      button.textContent = "Daftar Member";
+    });
+
+  document.getElementById("loginForm")
+    .addEventListener("submit", async function(event) {
+
+      event.preventDefault();
+
+      const button = this.querySelector("button");
+      button.disabled = true;
+      button.textContent = "Memproses...";
+
+      try {
+        const phoneLocal = document
+          .getElementById("loginPhone")
+          .value.trim();
+
+        const password = document
+          .getElementById("loginPassword")
+          .value;
+
+        const phone = normalizePhone(phoneLocal);
+
+        const { data, error } = await db.auth.signInWithPassword({
+          phone: phone,
+          password: password
+        });
+
+        if (error) throw error;
+
+        showMessage("Login berhasil!", true);
+
+        document.getElementById("authPanel").style.display = "none";
+        document.getElementById("accountPanel").style.display = "block";
+
+        document.getElementById("accountPhone").textContent =
+          "Nomor WhatsApp: " + phoneLocal;
+
+      } catch (error) {
+        showMessage(error.message);
+      }
+
+      button.disabled = false;
+      button.textContent = "Login Member";
+    });
+
+  async function logout() {
+    const { error } = await db.auth.signOut();
+
+    if (error) {
+      showMessage(error.message);
+      return;
+    }
+
+    document.getElementById("accountPanel").style.display = "none";
+    document.getElementById("authPanel").style.display = "block";
+
+    document.getElementById("loginForm").reset();
+
+    showForm("login");
+  }
+
+  async function checkSession() {
+    const { data } = await db.auth.getSession();
+
+    if (data.session) {
+      document.getElementById("authPanel").style.display = "none";
+      document.getElementById("accountPanel").style.display = "block";
+      document.getElementById("accountPhone").textContent =
+        "Akun Membership WMK sudah login.";
+    }
+  }
+
+  checkSession();
+</script>
+
+</body>
+</html>
