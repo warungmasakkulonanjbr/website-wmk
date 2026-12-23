@@ -701,6 +701,8 @@
       if (!user) {
         throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
       }
+      console.log("UUID akun login:", user.id);
+console.log("Nomor akun login:", user.phone);
 
       // Ambil profil WMK
       const { data: member, error: memberError } = await db
