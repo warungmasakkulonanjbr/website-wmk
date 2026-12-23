@@ -459,13 +459,107 @@ loadSalesChart();
 }
 
   
-// GRAFIK OMZET 12 BULAN TERAKHIR
+
+// GRAFIK OMZET JANUARI - DESEMBER 2027
 let salesChart = null;
 
 async function loadSalesChart() {
   const canvas = document.getElementById("salesChart");
-
   if (!canvas) return;
+
+  const startDate = new Date("2027-01-01T00:00:00+07:00");
+  const endDate = new Date("2028-01-01T00:00:00+07:00");
+
+  const { data, error } = await db
+    .from("wmk_orders")
+    .select("created_at, total, status")
+    .gte("created_at", startDate.toISOString())
+    .lt("created_at", endDate.toISOString());
+
+  if (error) {
+    console.error("Gagal memuat grafik:", error.message);
+    return;
+  }
+
+  const labels = [
+    "Januari", "Februari", "Maret",
+    "April", "Mei", "Juni",
+    "Juli", "Agustus", "September",
+    "Oktober", "November", "Desember"
+  ];
+
+  const revenues = Array(12).fill(0);
+
+  (data || []).forEach(order => {
+    if (order.status !== "Selesai") return;
+
+    const date = new Date(order.created_at);
+
+    const monthParts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      month: "2-digit"
+    }).formatToParts(date);
+
+    const month = Number(
+      monthParts.find(part => part.type === "month").value
+    );
+
+    revenues[month - 1] += Number(order.total || 0);
+  });
+
+  if (salesChart) {
+    salesChart.destroy();
+  }
+
+  salesChart = new Chart(canvas, {
+    type: "bar",
+
+    data: {
+      labels: labels,
+
+      datasets: [{
+        label: "Omzet",
+        data: revenues,
+        backgroundColor: "#a52b31",
+        borderRadius: 6,
+        maxBarThickness: 42
+      }]
+    },
+
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+
+      plugins: {
+        legend: {
+          display: false
+        },
+
+        tooltip: {
+          callbacks: {
+            label: function(context) {
+              return "Omzet: " +
+                formatRupiah(context.raw);
+            }
+          }
+        }
+      },
+
+      scales: {
+        y: {
+          beginAtZero: true,
+
+          ticks: {
+            callback: function(value) {
+              return "Rp" +
+                Number(value).toLocaleString("id-ID");
+            }
+          }
+        }
+      }
+    }
+  });
+}
 
   // Mengambil bulan sekarang berdasarkan WIB
   const currentMonth = getWIBMonth();
