@@ -1255,6 +1255,29 @@ if (order.order_type === "Delivery") {
 } else {
   deliverySchedule.textContent = "";
 }
+    const lateWarning = document.createElement("div");
+
+const isLateDelivery =
+  order.order_type === "Delivery" &&
+  order.delivery_date &&
+  order.delivery_time &&
+  order.status !== "Selesai" &&
+  order.status !== "Dibatalkan" &&
+  new Date(
+    `${order.delivery_date}T${order.delivery_time}+07:00`
+  ) < new Date();
+
+if (isLateDelivery) {
+  lateWarning.textContent =
+    "⚠️ TERLAMBAT DIANTAR! Jadwal pengantaran sudah terlewati.";
+
+  lateWarning.style.color = "#dc2626";
+  lateWarning.style.fontWeight = "bold";
+  lateWarning.style.background = "#fee2e2";
+  lateWarning.style.padding = "10px";
+  lateWarning.style.borderRadius = "8px";
+  lateWarning.style.marginTop = "8px";
+}
 
     const itemsTitle = document.createElement("strong");
     itemsTitle.textContent = "Rincian pesanan:";
@@ -1290,12 +1313,13 @@ if (order.order_type === "Delivery") {
     notes.textContent =
       "Catatan: " + (order.notes || "-");
 
-    info.append(
+info.append(
   title,
   customer,
   date,
   orderType,
   deliverySchedule,
+  lateWarning,
   itemsTitle,
   itemsList,
   total,
