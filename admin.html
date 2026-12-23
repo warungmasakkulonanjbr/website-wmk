@@ -325,6 +325,42 @@ button:hover { opacity: .85; }
 
   </div>
 </div>
+
+
+<!-- REKAP OMZET BULANAN -->
+<div class="card">
+  <h3>Rekap Omzet Bulanan</h3>
+  <p>Ringkasan transaksi berdasarkan bulan yang dipilih.</p>
+
+  <label>Pilih Bulan</label>
+  <input type="month" id="orderMonth"
+    onchange="loadMonthlyOrders()">
+
+  <div class="summary-grid">
+
+    <div class="summary-box omzet">
+      <small>Omzet Bulanan</small>
+      <strong id="monthlyRevenue">Rp0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Total Pesanan</small>
+      <strong id="monthlyTotalOrders">0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Pesanan Selesai</small>
+      <strong id="monthlyCompletedOrders">0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Pesanan Dibatalkan</small>
+      <strong id="monthlyCancelledOrders">0</strong>
+    </div>
+
+  </div>
+</div>
+
     
     <h3>Daftar Pesanan</h3>
     <div class="card">
@@ -406,6 +442,7 @@ async function checkAdmin() {
   loadMenus();
   loadPackages();
   loadOrders();
+  loadMonthlyOrders();
 }
 
 function showLogin() {
@@ -731,6 +768,96 @@ function formatRupiah(value) {
   return "Rp" + Number(value || 0).toLocaleString("id-ID");
 }
 
+
+// MENGAMBIL BULAN WIB
+function getWIBMonth() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit"
+  }).formatToParts(new Date());
+
+  const values = {};
+  parts.forEach(part => {
+    values[part.type] = part.value;
+  });
+
+  return `${values.year}-${values.month}`;
+}
+
+// MEMUAT REKAP OMZET BULANAN
+async function loadMonthlyOrders() {
+  const monthInput = document.getElementById("orderMonth");
+
+  if (!monthInput.value) {
+    monthInput.value = getWIBMonth();
+  }
+
+  const selectedMonth = monthInput.value;
+  const [year, month] = selectedMonth.split("-").map(Number);
+
+  // Batas awal bulan dan awal bulan berikutnya dalam WIB
+  const startDate = new Date(
+    `${selectedMonth}-01T00:00:00+07:00`
+  );
+
+  const nextMonthDate = new Date(
+    Date.UTC(year, month, 1)
+  );
+
+  const nextMonth = nextMonthDate
+    .toISOString()
+    .slice(0, 10);
+
+  const endDate = new Date(
+    `${nextMonth}T00:00:00+07:00`
+  );
+
+  document.getElementById("monthlyRevenue").textContent =
+    "Memuat...";
+
+  const { data, error } = await db
+    .from("wmk_orders")
+    .select("total, status")
+    .gte("created_at", startDate.toISOString())
+    .lt("created_at", endDate.toISOString());
+
+  if (error) {
+    document.getElementById("monthlyRevenue").textContent =
+      "Gagal memuat";
+
+    alert("Gagal memuat rekap bulanan: " + error.message);
+    return;
+  }
+
+  const orders = data || [];
+
+  const completed = orders.filter(
+    order => order.status === "Selesai"
+  );
+
+  const cancelled = orders.filter(
+    order => order.status === "Dibatalkan"
+  );
+
+  const revenue = completed.reduce(
+    (sum, order) => sum + Number(order.total || 0),
+    0
+  );
+
+  document.getElementById("monthlyRevenue").textContent =
+    formatRupiah(revenue);
+
+  document.getElementById("monthlyTotalOrders").textContent =
+    orders.length;
+
+  document.getElementById("monthlyCompletedOrders").textContent =
+    completed.length;
+
+  document.getElementById("monthlyCancelledOrders").textContent =
+    cancelled.length;
+}
+  
 // MEMUAT PESANAN DAN REKAP OMZET
 async function loadOrders() {
   const list = document.getElementById("orderList");
@@ -932,6 +1059,7 @@ async function updateOrderStatus(orderId, newStatus, button) {
 
   showMessage("Status pesanan berhasil diperbarui.");
   await loadOrders();
+  await loadMonthlyOrders();
 }
 
 // CATERING
