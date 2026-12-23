@@ -1758,46 +1758,6 @@ const orderNumber = await response.json();
   }
 }
 
-  const customer = document.getElementById("customer").value.trim();
-  const phone = document.getElementById("phone").value.trim();
-  const orderType = document.getElementById("order-type").value;
-  const payment = document.getElementById("payment").value;
-  const notes = document.getElementById("notes").value.trim();
-
-  if (!customer) {
-    alert("Silakan isi nama pelanggan.");
-    document.getElementById("customer").focus();
-    return;
-  }
-
-  if (!/^62\d{8,13}$/.test(WHATSAPP_NUMBER)) {
-    alert("Nomor WhatsApp warung belum dikonfigurasi.");
-    return;
-  }
-
-  const total = cart.reduce(
-    (sum, item) => sum + item.price * item.qty, 0
-  );
-
-  let message =
-    "HALO WARUNG MASAK KULONAN!\n" +
-    "Saya ingin melakukan pemesanan:\n\n";
-
-  cart.forEach((item, index) => {
-    message +=
-      `${index + 1}. ${item.name} x ${item.qty} = ` +
-      `${rupiah(item.price * item.qty)}\n`;
-  });
-
-  message +=
-    `\nTOTAL: ${rupiah(total)}` +
-    `\n\nNama: ${customer}` +
-    `\nNomor HP: ${phone || "-"}` +
-    `\nJenis pesanan: ${orderType}` +
-    `\nPembayaran: ${payment}` +
-    `\nCatatan: ${notes || "-"}` +
-    "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
-
   const url =
     `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
 
