@@ -10,9 +10,7 @@
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -20,19 +18,17 @@
       font-family: Arial, sans-serif;
       background: #fff8e9;
       color: #3b2020;
-      display: flex;
-      justify-content: center;
-      align-items: center;
       padding: 20px;
     }
 
     .container {
       width: 100%;
-      max-width: 430px;
+      max-width: 1000px;
+      margin: 25px auto;
       background: white;
-      padding: 30px;
+      padding: 28px;
       border-radius: 18px;
-      box-shadow: 0 8px 30px rgba(70, 20, 20, 0.12);
+      box-shadow: 0 8px 30px rgba(70,20,20,.12);
     }
 
     .brand {
@@ -46,16 +42,14 @@
       font-size: 27px;
     }
 
-    .brand p {
-      color: #777;
-      font-size: 14px;
+    .brand p { color: #777; font-size: 14px; }
+
+    .auth-container {
+      max-width: 430px;
+      margin: auto;
     }
 
-    .tabs {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 22px;
-    }
+    .tabs { display: flex; gap: 10px; margin-bottom: 22px; }
 
     .tabs button {
       flex: 1;
@@ -88,31 +82,23 @@
       outline: none;
     }
 
-    input:focus {
-      border-color: #781d29;
-    }
+    input:focus { border-color: #781d29; }
 
     .main-button {
       width: 100%;
       padding: 14px;
-      margin-top: 22px;
+      margin-top: 20px;
       border: none;
       border-radius: 9px;
       background: #781d29;
       color: white;
       font-weight: bold;
-      font-size: 16px;
+      font-size: 15px;
       cursor: pointer;
     }
 
-    .main-button:hover {
-      background: #5d1520;
-    }
-
-    .main-button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+    .main-button:hover { background: #5d1520; }
+    .main-button:disabled { opacity: .6; cursor: not-allowed; }
 
     .message {
       margin-top: 16px;
@@ -123,6 +109,9 @@
       line-height: 1.5;
     }
 
+    .note { font-size: 12px; color: #777; margin-top: 6px; }
+    .turnstile-wrapper { margin-top: 16px; overflow: hidden; }
+
     .back {
       display: block;
       text-align: center;
@@ -132,24 +121,145 @@
       font-size: 14px;
     }
 
-    .note {
-      font-size: 12px;
-      color: #777;
-      margin-top: 6px;
+    #accountPanel { display: none; }
+
+    .dashboard-header {
+      background: #781d29;
+      color: white;
+      padding: 23px;
+      border-radius: 14px;
+      margin-bottom: 20px;
     }
 
-    .turnstile-wrapper {
-      margin-top: 16px;
-      overflow: hidden;
+    .dashboard-header h2 { margin: 0 0 8px; }
+    .dashboard-header p { margin: 5px 0; font-size: 14px; opacity: .9; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
     }
 
-    #accountPanel {
-      display: none;
-      text-align: center;
+    .stat-card {
+      background: #fff8e9;
+      border: 1px solid #f0e5d5;
+      border-radius: 12px;
+      padding: 18px;
     }
 
-    #accountPanel h2 {
+    .stat-card .number {
+      font-size: 27px;
+      font-weight: bold;
       color: #781d29;
+      margin: 9px 0;
+    }
+
+    .stat-card small { color: #777; }
+
+    .section {
+      border: 1px solid #eee;
+      border-radius: 13px;
+      padding: 18px;
+      margin-top: 18px;
+    }
+
+    .section h3 {
+      color: #781d29;
+      margin: 0 0 15px;
+      font-size: 18px;
+    }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .profile-item {
+      background: #fafafa;
+      padding: 13px;
+      border-radius: 9px;
+      overflow-wrap: anywhere;
+    }
+
+    .profile-item small { color: #888; display: block; margin-bottom: 6px; }
+    .profile-item strong { font-size: 14px; }
+
+    .data-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .data-item {
+      background: #fafafa;
+      border-radius: 9px;
+      padding: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .data-item strong { font-size: 14px; }
+    .data-item small { display: block; color: #777; margin-top: 5px; line-height: 1.5; }
+
+    .data-value {
+      font-weight: bold;
+      color: #781d29;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .empty {
+      color: #888;
+      text-align: center;
+      padding: 18px 8px;
+      background: #fafafa;
+      border-radius: 9px;
+      font-size: 14px;
+    }
+
+    .reward-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .reward {
+      padding: 14px;
+      background: #fff8e9;
+      border: 1px solid #f0e5d5;
+      border-radius: 10px;
+    }
+
+    .reward strong { display: block; margin-bottom: 7px; }
+    .reward small { color: #777; }
+
+    .logout-button {
+      width: 100%;
+      margin-top: 24px;
+      padding: 14px;
+      border: 1px solid #781d29;
+      border-radius: 9px;
+      background: white;
+      color: #781d29;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .logout-button:hover { background: #fff0f0; }
+
+    .loading {
+      text-align: center;
+      padding: 25px;
+      color: #777;
+    }
+
+    @media(max-width: 650px) {
+      body { padding: 10px; }
+      .container { padding: 18px; margin: 10px auto; }
+      .stats { grid-template-columns: 1fr; gap: 9px; }
+      .profile-grid { grid-template-columns: 1fr; }
+      .reward-grid { grid-template-columns: 1fr; }
+      .data-item { align-items: flex-start; }
     }
   </style>
 </head>
@@ -164,119 +274,176 @@
     <p>Langganan catering jadi lebih mudah!</p>
   </div>
 
-  <!-- PANEL DAFTAR DAN LOGIN -->
-  <div id="authPanel">
+  <!-- PANEL AUTH -->
+  <div id="authPanel" class="auth-container">
 
     <div class="tabs">
-      <button
-        id="registerTab"
-        class="active"
-        type="button"
-        onclick="showForm('register')">
-        Daftar
-      </button>
-
-      <button
-        id="loginTab"
-        type="button"
-        onclick="showForm('login')">
-        Login
-      </button>
+      <button id="registerTab" class="active" type="button" onclick="showForm('register')">Daftar</button>
+      <button id="loginTab" type="button" onclick="showForm('login')">Login</button>
     </div>
 
-    <!-- FORM PENDAFTARAN -->
     <form id="registerForm">
 
       <label>Nama Lengkap</label>
-      <input
-        id="fullName"
-        type="text"
-        placeholder="Masukkan nama lengkap"
-        minlength="2"
-        maxlength="100"
-        required
-      >
+      <input id="fullName" type="text" placeholder="Masukkan nama lengkap"
+        minlength="2" maxlength="100" required>
 
       <label>Nomor WhatsApp</label>
-      <input
-        id="registerPhone"
-        type="tel"
-        placeholder="081234567890"
-        maxlength="14"
-        required
-      >
+      <input id="registerPhone" type="tel" placeholder="081234567890"
+        maxlength="14" required>
 
       <p class="note">Gunakan nomor yang diawali 08.</p>
 
       <label>Password</label>
-      <input
-        id="registerPassword"
-        type="password"
-        placeholder="Minimal 8 karakter"
-        minlength="8"
-        required
-      >
+      <input id="registerPassword" type="password"
+        placeholder="Minimal 8 karakter" minlength="8" required>
 
       <div class="turnstile-wrapper">
-        <div
-          class="cf-turnstile"
+        <div class="cf-turnstile"
           data-sitekey="0x4AAAAAAG-DuGzoM_f-w8oy">
         </div>
       </div>
 
-      <button class="main-button" type="submit">
-        Daftar Member
-      </button>
-
+      <button class="main-button" type="submit">Daftar Member</button>
     </form>
 
-    <!-- FORM LOGIN -->
     <form id="loginForm" style="display:none">
 
       <label>Nomor WhatsApp</label>
-      <input
-        id="loginPhone"
-        type="tel"
-        placeholder="081234567890"
-        maxlength="14"
-        required
-      >
+      <input id="loginPhone" type="tel" placeholder="081234567890"
+        maxlength="14" required>
 
       <label>Password</label>
-      <input
-        id="loginPassword"
-        type="password"
-        placeholder="Masukkan password"
-        required
-      >
+      <input id="loginPassword" type="password"
+        placeholder="Masukkan password" required>
 
-      <button class="main-button" type="submit">
-        Login Member
-      </button>
-
+      <button class="main-button" type="submit">Login Member</button>
     </form>
 
     <div id="message" class="message"></div>
-
   </div>
 
-  <!-- PANEL AKUN -->
+  <!-- PANEL DASHBOARD -->
   <div id="accountPanel">
-    <h2>Login Berhasil!</h2>
-    <p>Akun Membership WMK sudah aktif.</p>
-    <p id="accountPhone"></p>
 
-    <button
-      class="main-button"
-      type="button"
-      onclick="logout()">
-      Keluar
-    </button>
+    <div id="dashboardLoading" class="loading">
+      Memuat dashboard member...
+    </div>
+
+    <div id="dashboardContent" style="display:none">
+
+      <div class="dashboard-header">
+        <h2>Halo, <span id="memberName">Member WMK</span>! 👋</h2>
+        <p>Selamat datang di Dashboard Membership WMK.</p>
+        <p id="memberNumber">Nomor Member: -</p>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card">
+          <div>⭐</div>
+          <div class="number" id="pointsBalance">0</div>
+          <small>Total poin tersedia</small>
+        </div>
+
+        <div class="stat-card">
+          <div>🍱</div>
+          <div class="number" id="cateringBalance">0</div>
+          <small>Total sisa kuota catering</small>
+        </div>
+
+        <div class="stat-card">
+          <div>📦</div>
+          <div class="number" id="purchaseCount">0</div>
+          <small>Pembelian membership</small>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>👤 Profil Member</h3>
+        <div class="profile-grid">
+          <div class="profile-item">
+            <small>Nama lengkap</small>
+            <strong id="profileName">-</strong>
+          </div>
+          <div class="profile-item">
+            <small>Nomor WhatsApp</small>
+            <strong id="profilePhone">-</strong>
+          </div>
+          <div class="profile-item">
+            <small>Status membership</small>
+            <strong id="profileStatus">-</strong>
+          </div>
+          <div class="profile-item">
+            <small>Alamat</small>
+            <strong id="profileAddress">-</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>🍱 Paket Catering Saya</h3>
+        <div id="cateringList" class="data-list">
+          <div class="empty">Memuat paket catering...</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>🧾 Riwayat Pesanan</h3>
+        <div id="orderList" class="data-list">
+          <div class="empty">Memuat riwayat pesanan...</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>⭐ Riwayat Poin</h3>
+        <div id="pointsHistory" class="data-list">
+          <div class="empty">Memuat riwayat poin...</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>📋 Riwayat Kuota Catering</h3>
+        <div id="cateringHistory" class="data-list">
+          <div class="empty">Memuat riwayat kuota...</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>🎁 Hadiah Membership</h3>
+        <p class="note">
+          Kumpulkan poin dan tukarkan dengan hadiah menarik dari WMK.
+          Fitur penukaran akan segera tersedia.
+        </p>
+        <div class="reward-grid">
+          <div class="reward">
+            <strong>🧋 Es Teh Gratis</strong>
+            <small>10 poin</small>
+          </div>
+          <div class="reward">
+            <strong>🍘 Snack / Camilan</strong>
+            <small>20 poin</small>
+          </div>
+          <div class="reward">
+            <strong>🍗 Lauk Hemat</strong>
+            <small>30 poin</small>
+          </div>
+          <div class="reward">
+            <strong>🍱 Catering Lauk Hemat</strong>
+            <small>50 poin • 7 kali pengiriman</small>
+          </div>
+        </div>
+      </div>
+
+      <button class="logout-button" type="button" onclick="logout()">
+        Keluar dari Akun
+      </button>
+
+    </div>
+
+    <div id="dashboardError" class="message"></div>
   </div>
 
-  <a href="index.html" class="back">
-    ← Kembali ke Website WMK
-  </a>
+  <a href="index.html" class="back">← Kembali ke Website WMK</a>
 
 </div>
 
@@ -285,35 +452,23 @@
   // KONFIGURASI SUPABASE
   // =====================================
 
-  const SUPABASE_URL =
-    "https://yzpjvhwnqcjomphrlryw.supabase.co";
+  const SUPABASE_URL = "https://yzpjvhwnqcjomphrlryw.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
 
-  const SUPABASE_KEY =
-    "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
-
-  const db = supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY
-  );
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 
   // =====================================
-  // FUNGSI PESAN
+  // FUNGSI BANTUAN
   // =====================================
 
   function showMessage(message, success = false) {
     const box = document.getElementById("message");
-
     box.style.display = "block";
     box.style.background = success ? "#dcfce7" : "#fee2e2";
     box.style.color = success ? "#166534" : "#991b1b";
     box.textContent = message;
   }
-
-
-  // =====================================
-  // GANTI FORM DAFTAR / LOGIN
-  // =====================================
 
   function showForm(type) {
     const register = type === "register";
@@ -324,15 +479,56 @@
     document.getElementById("loginForm").style.display =
       register ? "none" : "block";
 
-    document.getElementById("registerTab").classList.toggle(
-      "active", register
-    );
-
-    document.getElementById("loginTab").classList.toggle(
-      "active", !register
-    );
+    document.getElementById("registerTab").classList.toggle("active", register);
+    document.getElementById("loginTab").classList.toggle("active", !register);
 
     document.getElementById("message").style.display = "none";
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(char) {
+      return {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char];
+    });
+  }
+
+  function formatDate(value) {
+    if (!value) return "-";
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) return "-";
+
+    return date.toLocaleString("id-ID", {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
+  }
+
+  function formatCurrency(value) {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    }).format(Number(value || 0));
+  }
+
+  function showEmpty(elementId, message) {
+    document.getElementById(elementId).innerHTML =
+      `<div class="empty">${escapeHTML(message)}</div>`;
+  }
+
+  function showDashboardError(message) {
+    const box = document.getElementById("dashboardError");
+    box.style.display = "block";
+    box.style.background = "#fee2e2";
+    box.style.color = "#991b1b";
+    box.textContent = message;
   }
 
 
@@ -346,108 +542,68 @@
       event.preventDefault();
 
       const button = this.querySelector("button");
-
       button.disabled = true;
       button.textContent = "Memproses...";
 
       try {
-        const fullName = document
-          .getElementById("fullName")
-          .value.trim();
+        const fullName = document.getElementById("fullName").value.trim();
+        const phoneLocal = document.getElementById("registerPhone").value.trim();
+        const password = document.getElementById("registerPassword").value;
 
-        const phoneLocal = document
-          .getElementById("registerPhone")
-          .value.trim();
-
-        const password = document
-          .getElementById("registerPassword")
-          .value;
-
-        // Validasi nama
         if (fullName.length < 2 || fullName.length > 100) {
-          throw new Error(
-            "Nama harus terdiri dari 2–100 karakter."
-          );
+          throw new Error("Nama harus terdiri dari 2–100 karakter.");
         }
 
-        // Validasi nomor WhatsApp
         if (!/^08[0-9]{8,12}$/.test(phoneLocal)) {
-          throw new Error(
-            "Nomor WhatsApp harus menggunakan format 08 yang benar."
-          );
+          throw new Error("Nomor WhatsApp harus menggunakan format 08 yang benar.");
         }
 
-        // Validasi password
         if (password.length < 8) {
-          throw new Error(
-            "Password minimal 8 karakter."
-          );
+          throw new Error("Password minimal 8 karakter.");
         }
 
-        // Verifikasi Cloudflare Turnstile
         const turnstileToken = window.turnstile?.getResponse();
 
         if (!turnstileToken) {
-          throw new Error(
-            "Silakan selesaikan verifikasi keamanan."
-          );
+          throw new Error("Silakan selesaikan verifikasi keamanan.");
         }
 
-        // Kirim ke Supabase Edge Function
-        const { data, error } = await db.functions.invoke(
-          "wmk-register",
-          {
-            body: {
-              fullName,
-              phoneLocal,
-              password,
-              turnstileToken
-            }
+        const { data, error } = await db.functions.invoke("wmk-register", {
+          body: {
+            fullName,
+            phoneLocal,
+            password,
+            turnstileToken
           }
-        );
+        });
 
         if (error) {
           let detail = error.message;
-
           try {
             const responseData = await error.context.json();
             detail = responseData.error || detail;
           } catch {}
-
           throw new Error(detail);
         }
 
         if (!data?.success || !data.session) {
-          throw new Error(
-            data?.error || "Pendaftaran gagal. Silakan coba lagi."
-          );
+          throw new Error(data?.error || "Pendaftaran gagal.");
         }
 
-        // Simpan sesi pelanggan
         const { error: sessionError } = await db.auth.setSession({
           access_token: data.session.access_token,
           refresh_token: data.session.refresh_token
         });
 
-        if (sessionError) {
-          throw sessionError;
-        }
+        if (sessionError) throw sessionError;
 
-        // Tampilkan akun berhasil
         this.reset();
-
-        document.getElementById("authPanel").style.display = "none";
-        document.getElementById("accountPanel").style.display = "block";
-
-        document.getElementById("accountPhone").textContent =
-          "Nomor WhatsApp: " + phoneLocal;
+        await openDashboard();
 
       } catch (error) {
         showMessage(error.message);
-
       } finally {
         window.turnstile?.reset();
-
         button.disabled = false;
         button.textContent = "Daftar Member";
       }
@@ -464,80 +620,48 @@
       event.preventDefault();
 
       const button = this.querySelector("button");
-
       button.disabled = true;
       button.textContent = "Memproses...";
 
       try {
-        const phoneLocal = document
-          .getElementById("loginPhone")
-          .value.trim();
+        const phoneLocal = document.getElementById("loginPhone").value.trim();
+        const password = document.getElementById("loginPassword").value;
 
-        const password = document
-          .getElementById("loginPassword")
-          .value;
-
-        // Validasi nomor
         if (!/^08[0-9]{8,12}$/.test(phoneLocal)) {
-          throw new Error(
-            "Nomor WhatsApp harus menggunakan format 08 yang benar."
-          );
+          throw new Error("Nomor WhatsApp harus menggunakan format 08 yang benar.");
         }
 
-        if (!password) {
-          throw new Error("Password wajib diisi.");
-        }
+        if (!password) throw new Error("Password wajib diisi.");
 
-        // Hubungkan ke Edge Function WMK Login
-        const { data, error } = await db.functions.invoke(
-          "wmk-login",
-          {
-            body: {
-              phoneLocal,
-              password
-            }
-          }
-        );
+        const { data, error } = await db.functions.invoke("wmk-login", {
+          body: { phoneLocal, password }
+        });
 
         if (error) {
           let detail = error.message;
-
           try {
             const responseData = await error.context.json();
             detail = responseData.error || detail;
           } catch {}
-
           throw new Error(detail);
         }
 
         if (!data?.success || !data.session) {
-          throw new Error(
-            data?.error || "Login gagal. Silakan coba kembali."
-          );
+          throw new Error(data?.error || "Login gagal. Silakan coba kembali.");
         }
 
-        // Simpan sesi login
         const { error: sessionError } = await db.auth.setSession({
           access_token: data.session.access_token,
           refresh_token: data.session.refresh_token
         });
 
-        if (sessionError) {
-          throw sessionError;
-        }
+        if (sessionError) throw sessionError;
 
-        // Tampilkan akun
         this.reset();
-
-        document.getElementById("authPanel").style.display = "none";
-        document.getElementById("accountPanel").style.display = "block";
-
-        document.getElementById("accountPhone").textContent =
-          "Nomor WhatsApp: " + phoneLocal;
+        await openDashboard();
 
       } catch (error) {
         showMessage(error.message);
-
       } finally {
         button.disabled = false;
         button.textContent = "Login Member";
@@ -546,20 +670,313 @@
 
 
   // =====================================
-  // LOGOUT MEMBER
+  // MEMBUKA DASHBOARD
+  // =====================================
+
+  async function openDashboard() {
+    document.getElementById("authPanel").style.display = "none";
+    document.getElementById("accountPanel").style.display = "block";
+    document.getElementById("dashboardLoading").style.display = "block";
+    document.getElementById("dashboardContent").style.display = "none";
+    document.getElementById("dashboardError").style.display = "none";
+
+    await loadDashboard();
+  }
+
+
+  // =====================================
+  // MENGAMBIL DATA DASHBOARD
+  // =====================================
+
+  async function loadDashboard() {
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await db.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      const user = sessionData.session?.user;
+
+      if (!user) {
+        throw new Error("Sesi login tidak ditemukan. Silakan login kembali.");
+      }
+
+      // Ambil profil WMK
+      const { data: member, error: memberError } = await db
+        .from("wmk_members")
+        .select("id, member_number, full_name, phone, address, auth_user_id")
+        .eq("auth_user_id", user.id)
+        .maybeSingle();
+
+      if (memberError) throw memberError;
+
+      if (!member) {
+        throw new Error("Profil member WMK belum ditemukan. Silakan hubungi admin.");
+      }
+
+      // Ambil data membership dan poin
+      const { data: membership, error: membershipError } = await db
+        .from("memberships")
+        .select("points, membership_status, member_number")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      if (membershipError) throw membershipError;
+
+      // Ambil pembelian membership
+      const { data: purchases, error: purchaseError } = await db
+        .from("wmk_membership_purchases")
+        .select("id, package_period, package_type, price, delivery_quota, start_date, end_date, payment_status, created_at")
+        .eq("member_id", member.id)
+        .order("created_at", { ascending: false });
+
+      if (purchaseError) throw purchaseError;
+
+      // Ambil saldo catering
+      const { data: balances, error: balanceError } = await db
+        .from("wmk_catering_balances")
+        .select("id, package_id, total_purchased, remaining_quota, created_at, updated_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+      if (balanceError) throw balanceError;
+
+      // Ambil katalog paket catering
+      const { data: packages, error: packageError } = await db
+        .from("catering_packages")
+        .select("id, name, price, rice_included, side_count, is_available");
+
+      if (packageError) throw packageError;
+
+      // Ambil riwayat pesanan
+      const { data: orders, error: orderError } = await db
+        .from("wmk_orders")
+        .select("id, order_number, order_type, total, status, created_at, delivery_date, delivery_time, payment_method")
+        .eq("member_user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(20);
+
+      if (orderError) throw orderError;
+
+      // Ambil riwayat poin
+      const { data: pointHistory, error: pointError } = await db
+        .from("wmk_points_ledger")
+        .select("id, entry_type, points_change, description, created_at, order_id")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(30);
+
+      if (pointError) throw pointError;
+
+      // Ambil riwayat kuota
+      const { data: cateringHistory, error: cateringHistoryError } = await db
+        .from("wmk_catering_ledger")
+        .select("id, package_id, entry_type, quantity_change, description, created_at, order_id")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(30);
+
+      if (cateringHistoryError) throw cateringHistoryError;
+
+      renderDashboard({
+        member,
+        membership,
+        purchases: purchases || [],
+        balances: balances || [],
+        packages: packages || [],
+        orders: orders || [],
+        pointHistory: pointHistory || [],
+        cateringHistory: cateringHistory || []
+      });
+
+      document.getElementById("dashboardLoading").style.display = "none";
+      document.getElementById("dashboardContent").style.display = "block";
+
+    } catch (error) {
+      console.error("Dashboard error:", error);
+      document.getElementById("dashboardLoading").style.display = "none";
+      showDashboardError(
+        "Gagal memuat dashboard: " + (error.message || "Terjadi kesalahan.")
+      );
+    }
+  }
+
+
+  // =====================================
+  // MENAMPILKAN DATA DASHBOARD
+  // =====================================
+
+  function renderDashboard(data) {
+
+    const {
+      member,
+      membership,
+      purchases,
+      balances,
+      packages,
+      orders,
+      pointHistory,
+      cateringHistory
+    } = data;
+
+    const packageMap = new Map(
+      packages.map(item => [String(item.id), item])
+    );
+
+    const points = Number(membership?.points || 0);
+
+    document.getElementById("memberName").textContent = member.full_name || "Member WMK";
+    document.getElementById("memberNumber").textContent =
+      "Nomor Member: " + (member.member_number || membership?.member_number || "-");
+
+    document.getElementById("pointsBalance").textContent = points.toLocaleString("id-ID");
+
+    const remaining = balances.reduce(
+      (sum, item) => sum + Number(item.remaining_quota || 0), 0
+    );
+
+    document.getElementById("cateringBalance").textContent =
+      remaining.toLocaleString("id-ID");
+
+    document.getElementById("purchaseCount").textContent =
+      purchases.length.toLocaleString("id-ID");
+
+    document.getElementById("profileName").textContent = member.full_name || "-";
+    document.getElementById("profilePhone").textContent = member.phone || "-";
+    document.getElementById("profileAddress").textContent = member.address || "-";
+    document.getElementById("profileStatus").textContent =
+      membership?.membership_status || "Belum tersedia";
+
+    // Paket catering
+    if (!balances.length) {
+      showEmpty("cateringList", "Belum ada saldo paket catering.");
+    } else {
+      document.getElementById("cateringList").innerHTML = balances.map(item => {
+        const pkg = packageMap.get(String(item.package_id));
+        const name = pkg?.name || ("Paket #" + item.package_id);
+
+        return `
+          <div class="data-item">
+            <div>
+              <strong>${escapeHTML(name)}</strong>
+              <small>
+                Total dibeli: ${Number(item.total_purchased || 0)} kali<br>
+                Diperbarui: ${formatDate(item.updated_at)}
+              </small>
+            </div>
+            <div class="data-value">
+              ${Number(item.remaining_quota || 0)} kali tersisa
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Riwayat pembelian membership
+    if (!purchases.length) {
+      // Pembelian membership dapat berbeda dari pembelian paket catering.
+      // Bagian ini tetap menggunakan data transaksi membership.
+    }
+
+    // Riwayat pesanan
+    if (!orders.length) {
+      showEmpty("orderList", "Belum ada riwayat pesanan.");
+    } else {
+      document.getElementById("orderList").innerHTML = orders.map(item => `
+        <div class="data-item">
+          <div>
+            <strong>${escapeHTML(item.order_number || ("Pesanan #" + item.id))}</strong>
+            <small>
+              ${formatDate(item.created_at)}<br>
+              ${escapeHTML(item.order_type || "-")} •
+              ${escapeHTML(item.payment_method || "-")}<br>
+              ${item.delivery_date ? "Jadwal: " + escapeHTML(item.delivery_date) : ""}
+              ${item.delivery_time ? " " + escapeHTML(item.delivery_time) : ""}
+            </small>
+          </div>
+          <div class="data-value">
+            ${formatCurrency(item.total)}
+            <small>${escapeHTML(item.status || "-")}</small>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Riwayat poin
+    if (!pointHistory.length) {
+      showEmpty("pointsHistory", "Belum ada riwayat poin.");
+    } else {
+      document.getElementById("pointsHistory").innerHTML =
+        pointHistory.map(item => {
+          const amount = Number(item.points_change || 0);
+          const sign = amount > 0 ? "+" : "";
+
+          return `
+            <div class="data-item">
+              <div>
+                <strong>${escapeHTML(item.description || item.entry_type)}</strong>
+                <small>${formatDate(item.created_at)}</small>
+              </div>
+              <div class="data-value">${sign}${amount} poin</div>
+            </div>
+          `;
+        }).join("");
+    }
+
+    // Riwayat kuota catering
+    if (!cateringHistory.length) {
+      showEmpty("cateringHistory", "Belum ada riwayat penggunaan kuota.");
+    } else {
+      document.getElementById("cateringHistory").innerHTML =
+        cateringHistory.map(item => {
+          const pkg = packageMap.get(String(item.package_id));
+          const amount = Number(item.quantity_change || 0);
+          const sign = amount > 0 ? "+" : "";
+
+          return `
+            <div class="data-item">
+              <div>
+                <strong>${escapeHTML(item.description || item.entry_type)}</strong>
+                <small>
+                  ${escapeHTML(pkg?.name || ("Paket #" + item.package_id))}<br>
+                  ${formatDate(item.created_at)}
+                </small>
+              </div>
+              <div class="data-value">${sign}${amount} kuota</div>
+            </div>
+          `;
+        }).join("");
+    }
+
+    // Katalog hadiah: tampilkan kemampuan berdasarkan poin
+    document.querySelectorAll(".reward").forEach((element, index) => {
+      const costs = [10, 20, 30, 50];
+      const canRedeem = points >= costs[index];
+
+      element.style.opacity = canRedeem ? "1" : ".55";
+
+      const note = element.querySelector("small");
+      note.textContent = costs[index] + " poin" +
+        (canRedeem ? " • Poin mencukupi" : " • Poin belum cukup");
+    });
+  }
+
+
+  // =====================================
+  // LOGOUT
   // =====================================
 
   async function logout() {
     const { error } = await db.auth.signOut();
 
     if (error) {
-      showMessage(error.message);
+      showDashboardError(error.message);
       return;
     }
 
     document.getElementById("accountPanel").style.display = "none";
     document.getElementById("authPanel").style.display = "block";
-
     document.getElementById("loginForm").reset();
 
     showForm("login");
@@ -567,7 +984,7 @@
 
 
   // =====================================
-  // CEK SESI LOGIN
+  // CEK SESI SAAT HALAMAN DIBUKA
   // =====================================
 
   async function checkSession() {
@@ -579,11 +996,7 @@
     }
 
     if (data.session) {
-      document.getElementById("authPanel").style.display = "none";
-      document.getElementById("accountPanel").style.display = "block";
-
-      document.getElementById("accountPhone").textContent =
-        "Akun Membership WMK sudah login.";
+      await openDashboard();
     }
   }
 
