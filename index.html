@@ -1392,7 +1392,7 @@ const sampleMenus = [
   }
 ];
 
-let menus = [...sampleMenus];
+let menus = [];
 let cart = [];
 let activeCategory = "Semua";
 
@@ -1657,6 +1657,62 @@ function checkout() {
 
   const SUPABASE_URL = "https://yzpjvhwnqcjomphrlryw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
+
+  /* =====================================
+   MENU SUPABASE
+===================================== */
+
+async function loadMenus() {
+  const container = document.getElementById("menu-list");
+
+  container.innerHTML =
+    '<div class="empty-menu">Memuat menu dari database...</div>';
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/wmk_menus?select=*&is_available=eq.true&order=id.asc`,
+      {
+        method: "GET",
+        cache: "no-store",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const data = await response.json();
+
+    menus = data.map(menu => {
+      const original = sampleMenus.find(
+        item => item.name.toLowerCase() === menu.name.toLowerCase()
+      );
+
+      return {
+        id: Number(menu.id),
+        name: menu.name,
+        category: menu.category,
+        description: menu.description || "",
+        price: Number(menu.price),
+        image_url: menu.image_url || "",
+        emoji: original?.emoji || "🍽️"
+      };
+    });
+
+    renderCategories();
+    renderMenus();
+
+  } catch (error) {
+    console.error("Gagal memuat menu:", error);
+
+    container.innerHTML =
+      '<div class="empty-menu">Menu belum berhasil dimuat. Silakan coba beberapa saat lagi.</div>';
+  }
+}
   
   if (!/^62\d{8,13}$/.test(WHATSAPP_NUMBER)) {
     alert("Nomor WhatsApp warung belum dikonfigurasi.");
@@ -1906,15 +1962,13 @@ function addCateringToCart(id, name, price) {
   renderCart();
 }
 
-  
 /* TAHUN OTOMATIS */
 
 document.getElementById("year").textContent = new Date().getFullYear();
 
 /* JALANKAN WEBSITE */
 
-renderCategories();
-renderMenus();
+loadMenus();
 renderCart();
 loadCatering();
 </script>
