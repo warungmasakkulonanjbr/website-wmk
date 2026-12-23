@@ -567,6 +567,112 @@ body.dark .menu-price {
   color: var(--gray);
 }
 
+  /* TRACKING PESANAN */
+
+.tracking-section {
+  padding: 65px 0;
+  background: var(--cream);
+}
+
+.tracking-card {
+  max-width: 750px;
+  margin: auto;
+  padding: 30px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  box-shadow: var(--shadow);
+}
+
+.tracking-card h2 {
+  color: var(--maroon);
+  margin-bottom: 10px;
+}
+
+body.dark .tracking-card h2 {
+  color: var(--yellow);
+}
+
+.tracking-description {
+  color: var(--gray);
+  font-size: 13px;
+  line-height: 1.7;
+  margin-bottom: 22px;
+}
+
+.tracking-btn {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 9px;
+  background: var(--maroon);
+  color: white;
+  font-weight: 900;
+  margin-top: 8px;
+}
+
+.tracking-btn:hover {
+  background: var(--red);
+}
+
+.tracking-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.tracking-result {
+  margin-top: 22px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--cream);
+  display: none;
+}
+
+.tracking-result.show {
+  display: block;
+}
+
+.tracking-status {
+  display: inline-block;
+  padding: 8px 15px;
+  border-radius: 20px;
+  background: #fff0c2;
+  color: #704b00;
+  font-size: 12px;
+  font-weight: 900;
+  margin: 12px 0;
+}
+
+body.dark .tracking-status {
+  background: #59451c;
+  color: #ffe18a;
+}
+
+.tracking-detail {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.tracking-detail span:first-child {
+  color: var(--gray);
+}
+
+.tracking-detail strong {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.tracking-message {
+  color: var(--gray);
+  font-size: 13px;
+  line-height: 1.7;
+}
+  
 /* CART */
 
 .cart-area {
@@ -983,10 +1089,11 @@ footer p {
     </a>
 
     <nav class="nav-links">
-      <button class="nav-icon" id="theme-toggle" aria-label="Ganti tema" title="Ganti tema">☾</button>
-      <a href="#lokasi">Find Us</a>
-      <a href="#menu">Katalog</a>
-      <button class="cart-nav" onclick="goToCart()">
+  <button class="nav-icon" id="theme-toggle" aria-label="Ganti tema" title="Ganti tema">☾</button>
+  <a href="#lokasi">Find Us</a>
+  <a href="#menu">Katalog</a>
+  <a href="#lacak">Lacak Pesanan</a>
+  <button class="cart-nav" onclick="goToCart()">
         🛒 Keranjang (<span id="cart-count">0</span>)
       </button>
     </nav>
@@ -1119,7 +1226,61 @@ footer p {
     </div>
   </div>
 </section>
-  
+
+  <!-- TRACKING PESANAN -->
+<section class="tracking-section" id="lacak">
+  <div class="container">
+    <div class="section-heading">
+      <span class="eyebrow">ORDER TRACKING</span>
+      <h2>Lacak Pesananmu</h2>
+      <p>Pantau status pesanan Warung Masak Kulonan dengan mudah.</p>
+    </div>
+
+    <div class="tracking-card">
+      <h2>🔎 Cek Status Pesanan</h2>
+
+      <p class="tracking-description">
+        Masukkan nomor pesanan dan nomor WhatsApp yang digunakan
+        saat melakukan pemesanan.
+      </p>
+
+      <div class="form-group">
+        <label for="tracking-order">Nomor Pesanan *</label>
+        <input
+          id="tracking-order"
+          type="text"
+          placeholder="Contoh: WMK-20261223-CB45E683"
+          autocomplete="off"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="tracking-phone">Nomor WhatsApp *</label>
+        <input
+          id="tracking-phone"
+          type="tel"
+          placeholder="08xxxxxxxxxx"
+          autocomplete="tel"
+        >
+      </div>
+
+      <button
+        type="button"
+        class="tracking-btn"
+        id="tracking-button"
+        onclick="trackOrder()"
+      >
+        LACAK SEKARANG
+      </button>
+
+      <div
+        id="tracking-result"
+        class="tracking-result"
+        aria-live="polite"
+      ></div>
+    </div>
+  </div>
+</section>
 <!-- CART -->
 <section class="cart-area" id="keranjang">
   <div class="container">
@@ -1633,6 +1794,128 @@ function goToCart() {
   document.getElementById("keranjang").scrollIntoView({
     behavior: "smooth"
   });
+}
+
+  /* =====================================
+   TRACKING PESANAN SUPABASE
+===================================== */
+
+async function trackOrder() {
+  const orderNumber = document
+    .getElementById("tracking-order")
+    .value.trim();
+
+  const phone = document
+    .getElementById("tracking-phone")
+    .value.trim();
+
+  const button = document.getElementById("tracking-button");
+  const result = document.getElementById("tracking-result");
+
+  result.innerHTML = "";
+  result.classList.add("show");
+
+  if (!orderNumber || !phone) {
+    result.textContent =
+      "Silakan isi nomor pesanan dan nomor WhatsApp terlebih dahulu.";
+    return;
+  }
+
+  const normalizedPhone = phone.replace(/[^0-9]/g, "");
+
+  if (!/^0?\d{9,14}$/.test(normalizedPhone)) {
+    result.textContent = "Format nomor WhatsApp tidak valid.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "MEMERIKSA PESANAN...";
+
+  result.textContent = "Sedang mencari data pesanan...";
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/track_wmk_order`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`
+        },
+        body: JSON.stringify({
+          p_order_number: orderNumber,
+          p_phone: normalizedPhone
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const data = await response.json();
+
+    result.innerHTML = "";
+
+    if (!Array.isArray(data) || data.length === 0) {
+      result.textContent =
+        "Pesanan tidak ditemukan. Periksa kembali nomor pesanan dan nomor WhatsApp yang digunakan.";
+      return;
+    }
+
+    const order = data[0];
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Pesanan Berhasil Ditemukan!";
+
+    const status = document.createElement("div");
+    status.className = "tracking-status";
+    status.textContent = "Status: " + order.status;
+
+    const message = document.createElement("p");
+    message.className = "tracking-message";
+    message.textContent = "Berikut informasi pesanan kamu:";
+
+    result.append(heading, status, message);
+
+    function addDetail(label, value) {
+      const row = document.createElement("div");
+      row.className = "tracking-detail";
+
+      const title = document.createElement("span");
+      title.textContent = label;
+
+      const content = document.createElement("strong");
+      content.textContent = value;
+
+      row.append(title, content);
+      result.appendChild(row);
+    }
+
+    addDetail("Nomor Pesanan", order.order_number);
+
+    addDetail(
+      "Tanggal Pesanan",
+      new Date(order.created_at).toLocaleString("id-ID", {
+        dateStyle: "long",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta"
+      })
+    );
+
+    addDetail("Jenis Pesanan", order.order_type || "-");
+    addDetail("Total Pembayaran", rupiah(Number(order.total)));
+
+  } catch (error) {
+    console.error("Gagal melacak pesanan:", error);
+
+    result.textContent =
+      "Maaf, tracking belum berhasil dilakukan. Silakan coba kembali beberapa saat lagi.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "LACAK SEKARANG";
+  }
 }
 
 /* CHECKOUT WHATSAPP */
