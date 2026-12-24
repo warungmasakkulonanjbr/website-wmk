@@ -2379,6 +2379,7 @@ try {
       price: item.price
     }));
 
+   
     // =====================================
     // 1. SIMPAN PESANAN SEPERTI BIASA
     // =====================================
@@ -2417,19 +2418,54 @@ try {
             ? appliedVoucher.code
             : null,
           p_delivery_date: orderType === "Delivery"
-  ? deliveryDate
-  : null,
-p_delivery_date: orderType === "Delivery"
-  ? deliveryDate
-  : null,
-p_delivery_time: orderType === "Delivery"
-  ? deliveryTime
-  : null,
-p_delivery_maps_url: orderType === "Delivery"
-  ? deliveryMapsUrl
-  : null
+            ? deliveryDate
+            : null,
+          p_delivery_time: orderType === "Delivery"
+            ? deliveryTime
+            : null,
+          p_delivery_maps_url: orderType === "Delivery"
+            ? deliveryMapsUrl
+            : null
         })
       }
+    );
+
+    // PERIKSA HASIL PENYIMPANAN PESANAN
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(
+        errorText || "Pesanan gagal disimpan ke database."
+      );
+    }
+
+    const responseData = await response.json();
+
+    const orderResult = Array.isArray(responseData)
+      ? responseData[0]
+      : responseData;
+
+    if (!orderResult || !orderResult.order_number) {
+      throw new Error(
+        "Nomor pesanan tidak ditemukan dari hasil database."
+      );
+    }
+
+    const orderNumber = orderResult.order_number;
+
+    const subtotal = Number(
+      orderResult.subtotal ??
+      cart.reduce(
+        (sum, item) => sum + item.price * item.qty,
+        0
+      )
+    );
+
+    const discount = Number(
+      orderResult.discount_amount ?? 0
+    );
+
+    const total = Number(
+      orderResult.total ?? (subtotal - discount)
     );
 
     // =====================================
