@@ -1376,10 +1376,25 @@ async function loadOrders() {
         : "-";
 
       deliverySchedule.textContent =
-        "Jadwal Pengantaran: " +
-        deliveryDate + " pukul " + deliveryTime;
-    }
+  "Jadwal Pengantaran: " +
+  deliveryDate + " pukul " + deliveryTime;
 
+if (order.delivery_maps_url) {
+  const mapsLink = document.createElement("a");
+
+  mapsLink.href = order.delivery_maps_url;
+  mapsLink.textContent = "📍 Buka Lokasi Google Maps";
+  mapsLink.target = "_blank";
+  mapsLink.rel = "noopener noreferrer";
+  mapsLink.style.display = "inline-block";
+  mapsLink.style.marginTop = "6px";
+
+  deliverySchedule.appendChild(
+    document.createElement("br")
+  );
+  deliverySchedule.appendChild(mapsLink);
+}
+}
     const lateWarning = document.createElement("div");
 
     const isLateDelivery =
