@@ -20,17 +20,27 @@ export default {
         const phoneLocal = String(body.phoneLocal ?? "").trim();
         const password = String(body.password ?? "");
 
-        if (!/^08[0-9]{8,12}$/.test(phoneLocal)) {
-          return json({
-            error: "Format nomor WhatsApp tidak valid.",
-          }, 400);
-        }
+ if (!/^08[0-9]{8,12}$/.test(phoneLocal)) {
+  console.error("WMK PHONE VALIDATION ERROR:", {
+    phoneLength: phoneLocal.length,
+    startsWith08: phoneLocal.startsWith("08"),
+  });
 
-        if (!password || password.length > 128) {
-          return json({
-            error: "Nomor WhatsApp atau password salah.",
-          }, 401);
-        }
+  return json({
+    error: "Format nomor WhatsApp tidak valid.",
+  }, 400);
+}
+
+      if (!password || password.length > 128) {
+  console.error("WMK LOGIN VALIDATION ERROR:", {
+    passwordPresent: password.length > 0,
+    passwordLength: password.length,
+  });
+
+  return json({
+    error: "Nomor WhatsApp atau password salah.",
+  }, 401);
+}
 
         const whatsappE164 = "+62" + phoneLocal.substring(1);
 
