@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -253,6 +252,51 @@
       color: #777;
     }
 
+
+.purchase-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.purchase-field label {
+  margin-top: 0;
+}
+
+.purchase-field select {
+  width: 100%;
+  padding: 13px;
+  border: 1px solid #ddd;
+  border-radius: 9px;
+  font-size: 15px;
+  background: white;
+}
+
+.purchase-price {
+  background: #fff8e9;
+  border: 1px solid #f0e5d5;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 15px;
+}
+
+.purchase-price strong {
+  display: block;
+  color: #781d29;
+  font-size: 23px;
+  margin-top: 6px;
+}
+
+.purchase-history-status {
+  font-weight: bold;
+}
+
+@media(max-width: 650px) {
+  .purchase-form {
+    grid-template-columns: 1fr;
+  }
+}
+
     @media(max-width: 650px) {
       body { padding: 10px; }
       .container { padding: 18px; margin: 10px auto; }
@@ -380,12 +424,68 @@
         </div>
       </div>
 
-      <div class="section">
-        <h3>🍱 Paket Catering Saya</h3>
-        <div id="cateringList" class="data-list">
-          <div class="empty">Memuat paket catering...</div>
-        </div>
+
+<div class="section">
+  <h3>🛒 Beli Paket Catering</h3>
+
+  <p class="note">
+    Pilih paket catering sesuai kebutuhan Anda.
+    Pembayaran dilakukan melalui WhatsApp admin WMK.
+    Paket akan aktif setelah pembayaran dikonfirmasi admin.
+  </p>
+
+  <form id="cateringPurchaseForm">
+
+    <div class="purchase-form">
+
+      <div class="purchase-field">
+        <label for="purchasePeriod">Periode Paket</label>
+        <select id="purchasePeriod" required>
+          <option value="weekly">1 Minggu (7 kali)</option>
+          <option value="monthly">1 Bulan (28 kali)</option>
+        </select>
       </div>
+
+      <div class="purchase-field">
+        <label for="purchaseType">Kategori Paket</label>
+        <select id="purchaseType" required>
+          <option value="lauk_hemat">Lauk Hemat</option>
+          <option value="lauk_lengkap">Lauk Lengkap</option>
+          <option value="nasi_hemat">Nasi Hemat</option>
+          <option value="nasi_lengkap">Nasi Lengkap</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="purchase-price">
+      <small>Harga paket</small>
+      <strong id="purchasePrice">Rp69.000</strong>
+      <small id="purchaseQuota">7 kali pengiriman</small>
+    </div>
+
+    <button class="main-button" id="purchaseButton" type="submit">
+      Beli Paket via WhatsApp
+    </button>
+
+    <div id="purchaseMessage" class="message"></div>
+
+  </form>
+</div>
+
+      <div class="section">
+  <h3>🍱 Paket Catering Saya</h3>
+  <div id="cateringList" class="data-list">
+    <div class="empty">Memuat paket catering...</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>🧾 Riwayat Pembelian Paket</h3>
+  <div id="purchaseHistory" class="data-list">
+    <div class="empty">Memuat riwayat pembelian...</div>
+  </div>
+</div>
 
       <div class="section">
         <h3>🧾 Riwayat Pesanan</h3>
@@ -457,10 +557,154 @@
 
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const ADMIN_WHATSAPP = "6285196607388";
+
+const CATERING_PACKAGE_PRICES = {
+  weekly: {
+    lauk_hemat: 69000,
+    lauk_lengkap: 90000,
+    nasi_hemat: 90000,
+    nasi_lengkap: 118000
+  },
+  monthly: {
+    lauk_hemat: 275000,
+    lauk_lengkap: 360000,
+    nasi_hemat: 360000,
+    nasi_lengkap: 470000
+  }
+};
+
+const CATERING_PACKAGE_NAMES = {
+  lauk_hemat: "Lauk Hemat",
+  lauk_lengkap: "Lauk Lengkap",
+  nasi_hemat: "Nasi Hemat",
+  nasi_lengkap: "Nasi Lengkap"
+};
 
   // =====================================
   // FUNGSI BANTUAN
   // =====================================
+
+
+function updateCateringPurchasePrice() {
+  const period = document.getElementById("purchasePeriod").value;
+  const type = document.getElementById("purchaseType").value;
+
+  const price = CATERING_PACKAGE_PRICES[period][type];
+  const quota = period === "weekly" ? 7 : 28;
+
+  document.getElementById("purchasePrice").textContent =
+    formatCurrency(price);
+
+  document.getElementById("purchaseQuota").textContent =
+    quota + " kali pengiriman";
+}
+
+document.getElementById("purchasePeriod")
+  .addEventListener("change", updateCateringPurchasePrice);
+
+document.getElementById("purchaseType")
+  .addEventListener("change", updateCateringPurchasePrice);
+
+
+document.getElementById("cateringPurchaseForm")
+  .addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const button = document.getElementById("purchaseButton");
+    const message = document.getElementById("purchaseMessage");
+
+    const period = document.getElementById("purchasePeriod").value;
+    const type = document.getElementById("purchaseType").value;
+
+    const price = CATERING_PACKAGE_PRICES[period][type];
+    const packageName = CATERING_PACKAGE_NAMES[type];
+    const quota = period === "weekly" ? 7 : 28;
+
+    button.disabled = true;
+    button.textContent = "Membuat transaksi...";
+
+    let whatsappWindow = null;
+
+    try {
+      // Membuka tab WhatsApp langsung dari interaksi pengguna
+      whatsappWindow = window.open("about:blank", "_blank");
+
+      const { data, error } = await db.rpc(
+        "wmk_create_catering_purchase",
+        {
+          p_package_period: period,
+          p_package_type: type
+        }
+      );
+
+      if (error) throw error;
+
+      const purchase = Array.isArray(data) ? data[0] : data;
+
+      if (!purchase?.transaction_number) {
+        throw new Error("Nomor transaksi tidak berhasil dibuat.");
+      }
+
+      const memberName =
+        document.getElementById("profileName").textContent;
+
+      const memberPhone =
+        document.getElementById("profilePhone").textContent;
+
+      const textMessage = [
+        "Halo Admin Warung Masak Kulonan, saya ingin membeli paket catering.",
+        "",
+        "Nomor Transaksi: " + purchase.transaction_number,
+        "Nama Member: " + memberName,
+        "Nomor WhatsApp: " + memberPhone,
+        "Kategori: " + packageName,
+        "Periode: " + (period === "weekly" ? "7 Hari" : "28 Hari"),
+        "Kuota: " + quota + " kali",
+        "Total Pembayaran: " + formatCurrency(price),
+        "",
+        "Mohon informasi pembayaran dan konfirmasi paket saya.",
+        "Terima kasih."
+      ].join("\n");
+
+      const whatsappURL =
+        "https://wa.me/" + ADMIN_WHATSAPP +
+        "?text=" + encodeURIComponent(textMessage);
+
+      if (whatsappWindow) {
+        whatsappWindow.location.href = whatsappURL;
+      } else {
+        window.location.href = whatsappURL;
+      }
+
+      message.style.display = "block";
+      message.style.background = "#dcfce7";
+      message.style.color = "#166534";
+      message.textContent =
+        "Transaksi berhasil dibuat. Silakan selesaikan pembayaran melalui WhatsApp admin.";
+
+      await loadDashboard();
+
+    } catch (error) {
+
+      if (whatsappWindow) whatsappWindow.close();
+
+      console.error("Pembelian catering gagal:", error);
+
+      message.style.display = "block";
+      message.style.background = "#fee2e2";
+      message.style.color = "#991b1b";
+      message.textContent =
+        error.message || "Gagal membuat transaksi pembelian.";
+
+    } finally {
+      button.disabled = false;
+      button.textContent = "Beli Paket via WhatsApp";
+    }
+  });
+
+updateCateringPurchasePrice();
 
   function showMessage(message, success = false) {
     const box = document.getElementById("message");
@@ -729,7 +973,7 @@ console.log("Nomor akun login:", user.phone);
       // Ambil pembelian membership
       const { data: purchases, error: purchaseError } = await db
         .from("wmk_membership_purchases")
-        .select("id, package_period, package_type, price, delivery_quota, start_date, end_date, payment_status, created_at")
+        .select("id, transaction_number, package_period, package_type, price, delivery_quota, start_date, end_date, payment_status, validated_at, created_at")
         .eq("member_id", member.id)
         .order("created_at", { ascending: false });
 
@@ -875,10 +1119,56 @@ console.log("Nomor akun login:", user.phone);
       }).join("");
     }
 
-    // Riwayat pembelian membership
+    
+    // Riwayat pembelian paket catering
     if (!purchases.length) {
-      // Pembelian membership dapat berbeda dari pembelian paket catering.
-      // Bagian ini tetap menggunakan data transaksi membership.
+      showEmpty("purchaseHistory", "Belum ada riwayat pembelian paket.");
+    } else {
+      document.getElementById("purchaseHistory").innerHTML =
+        purchases.map(item => {
+
+          const packageName =
+            CATERING_PACKAGE_NAMES[item.package_type] ||
+            item.package_type;
+
+          const periodName =
+            item.package_period === "weekly" ? "7 Hari" : "28 Hari";
+
+          const statusMap = {
+            pending: "Menunggu pembayaran",
+            paid: "Sudah dibayar • Paket aktif",
+            rejected: "Pembelian ditolak"
+          };
+
+          const statusColor =
+            item.payment_status === "paid" ? "#15803d" :
+            item.payment_status === "rejected" ? "#b91c1c" :
+            "#b45309";
+
+          return `
+            <div class="data-item">
+              <div>
+                <strong>${escapeHTML(packageName)} - ${periodName}</strong>
+                <small>
+                  Transaksi: ${escapeHTML(item.transaction_number || "-")}<br>
+                  Kuota: ${Number(item.delivery_quota || 0)} kali<br>
+                  Tanggal: ${formatDate(item.created_at)}<br>
+                  ${item.validated_at
+                    ? "Aktif sejak: " + formatDate(item.validated_at)
+                    : ""}
+                </small>
+                <small class="purchase-history-status"
+                  style="color:${statusColor}">
+                  ${escapeHTML(statusMap[item.payment_status] || item.payment_status)}
+                </small>
+              </div>
+
+              <div class="data-value">
+                ${formatCurrency(item.price)}
+              </div>
+            </div>
+          `;
+        }).join("");
     }
 
     // Riwayat pesanan
