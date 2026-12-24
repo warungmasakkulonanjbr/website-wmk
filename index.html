@@ -1854,11 +1854,23 @@ async function applyVoucher() {
       `${SUPABASE_URL}/rest/v1/rpc/validate_wmk_voucher`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${SUPABASE_KEY}`
-        },
+      
+headers: {
+  "Content-Type": "application/json",
+  apikey: SUPABASE_KEY,
+  Authorization: `Bearer ${(() => {
+    const sessionKey = "sb-yzpjvhwnqcjomphrlryw-auth-token";
+    const session = JSON.parse(localStorage.getItem(sessionKey) || "null");
+
+    const isValidSession =
+      session?.access_token &&
+      session?.expires_at &&
+      session.expires_at > Math.floor(Date.now() / 1000);
+
+    return isValidSession ? session.access_token : SUPABASE_KEY;
+  })()}`
+},
+
         body: JSON.stringify({
           p_code: code,
           p_purchase_total: subtotal
