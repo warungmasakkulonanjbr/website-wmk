@@ -1402,16 +1402,36 @@ footer p {
           </select>
         </div>
 
-        <div class="form-group" id="delivery-schedule" style="display: none;">
+        
+<!-- JADWAL DELIVERY -->
+<div class="form-group" id="delivery-schedule" style="display: none;">
   <label for="delivery-date">Tanggal pengantaran *</label>
   <input type="date" id="delivery-date">
 
-  <label for="delivery-time" style="margin-top: 12px;">Jam pengantaran *</label>
+  <label for="delivery-time" style="margin-top: 12px;">
+    Jam pengantaran *
+  </label>
   <input type="time" id="delivery-time">
 </div>
-        
-        <div class="form-group">
-          <label for="payment">Metode pembayaran</label>
+
+<!-- DELIVERY GOOGLE MAPS LOCATION -->
+<div class="form-group full" id="delivery-location" style="display: none;">
+  <label for="delivery-maps-url">
+    📍 Link Lokasi Google Maps *
+  </label>
+
+  <input
+    type="url"
+    id="delivery-maps-url"
+    placeholder="Tempel link Google Maps lokasi rumah/kos"
+  >
+
+  <small style="color:var(--gray);font-size:12px;line-height:1.6;">
+    Buka Google Maps, pilih titik lokasi rumah atau kos,
+    tekan Bagikan, lalu Salin link dan tempelkan di sini.
+  </small>
+</div>
+
           <select id="payment">
             <option value="Konfirmasi melalui WhatsApp">Konfirmasi melalui WhatsApp</option>
             <option value="Tunai">Tunai</option>
@@ -2244,6 +2264,10 @@ async function checkout() {
   const notes = document.getElementById("notes").value.trim();
   const deliveryDate = document.getElementById("delivery-date").value;
   const deliveryTime = document.getElementById("delivery-time").value;
+  const deliveryMapsUrl = document
+  .getElementById("delivery-maps-url")
+  .value
+  .trim();
 
   const voucherInput = document
     .getElementById("voucherCodeInput")
@@ -2265,6 +2289,33 @@ async function checkout() {
       alert("Silakan pilih tanggal dan jam pengantaran.");
       return;
     }
+    if (!deliveryMapsUrl) {
+  alert("Silakan masukkan link lokasi Google Maps.");
+  document.getElementById("delivery-maps-url").focus();
+  return;
+}
+
+try {
+  const mapsUrl = new URL(deliveryMapsUrl);
+
+  const validMapsHost = [
+    "maps.app.goo.gl",
+    "www.google.com",
+    "google.com",
+    "maps.google.com"
+  ];
+
+  if (
+    mapsUrl.protocol !== "https:" ||
+    !validMapsHost.includes(mapsUrl.hostname)
+  ) {
+    throw new Error("Link Google Maps tidak valid.");
+  }
+} catch (error) {
+  alert("Link lokasi tidak valid. Silakan salin link langsung dari Google Maps.");
+  document.getElementById("delivery-maps-url").focus();
+  return;
+}
 
     const selectedDate = new Date(`${deliveryDate}T00:00:00`);
     const today = new Date();
@@ -2362,25 +2413,20 @@ async function checkout() {
             ? appliedVoucher.code
             : null,
           p_delivery_date: orderType === "Delivery"
-            ? deliveryDate
-            : null,
-          p_delivery_time: orderType === "Delivery"
-            ? deliveryTime
-            : null
+  ? deliveryDate
+  : null,
+p_delivery_date: orderType === "Delivery"
+  ? deliveryDate
+  : null,
+p_delivery_time: orderType === "Delivery"
+  ? deliveryTime
+  : null,
+p_delivery_maps_url: orderType === "Delivery"
+  ? deliveryMapsUrl
+  : null
         })
       }
     );
-
-    if (!response.ok) {
-      throw new Error(await response.text());
-    }
-
-    const orderResult = await response.json();
-
-    const orderNumber = orderResult.order_number;
-    const subtotal = Number(orderResult.subtotal);
-    const discount = Number(orderResult.discount_amount);
-    const total = Number(orderResult.total);
 
     // =====================================
     // 2. HUBUNGKAN PILIHAN KUOTA
@@ -2458,16 +2504,17 @@ async function checkout() {
     }
 
     message +=
-      `\n\nNama: ${customer}` +
-      `\nNomor HP: ${phone || "-"}` +
-      `\nJenis pesanan: ${orderType}` +
-      (orderType === "Delivery"
-        ? `\nTanggal pengantaran: ${deliveryDate}` +
-          `\nJam pengantaran: ${deliveryTime}`
-        : "") +
-      `\nPembayaran: ${payment}` +
-      `\nCatatan: ${notes || "-"}` +
-      "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
+  `\n\nNama: ${customer}` +
+  `\nNomor HP: ${phone || "-"}` +
+  `\nJenis pesanan: ${orderType}` +
+  (orderType === "Delivery"
+    ? `\nTanggal pengantaran: ${deliveryDate}` +
+      `\nJam pengantaran: ${deliveryTime}` +
+      `\nLink Lokasi Google Maps: ${deliveryMapsUrl}`
+    : "") +
+  `\nPembayaran: ${payment}` +
+  `\nCatatan: ${notes || "-"}` +
+  "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
 
     const url =
       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -2632,6 +2679,7 @@ async function loadMemberCateringBalances() {
   }
 }
 
+
 /* =====================================
    JADWAL DELIVERY
 ===================================== */
@@ -2642,7 +2690,17 @@ function setupDeliverySchedule() {
   const dateInput = document.getElementById("delivery-date");
   const timeInput = document.getElementById("delivery-time");
 
-  if (!orderType || !schedule || !dateInput || !timeInput) return;
+  const location = document.getElementById("delivery-location");
+  const mapsInput = document.getElementById("delivery-maps-url");
+
+  if (
+    !orderType ||
+    !schedule ||
+    !dateInput ||
+    !timeInput ||
+    !location ||
+    !mapsInput
+  ) return;
 
   const today = new Date();
   const maxDate = new Date();
@@ -2658,13 +2716,16 @@ function setupDeliverySchedule() {
     const isDelivery = orderType.value === "Delivery";
 
     schedule.style.display = isDelivery ? "block" : "none";
+    location.style.display = isDelivery ? "block" : "none";
 
     dateInput.required = isDelivery;
     timeInput.required = isDelivery;
+    mapsInput.required = isDelivery;
 
     if (!isDelivery) {
       dateInput.value = "";
       timeInput.value = "";
+      mapsInput.value = "";
     }
   }
 
