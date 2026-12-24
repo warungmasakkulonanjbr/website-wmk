@@ -708,8 +708,18 @@ async function loadSalesChart() {
   const canvas = document.getElementById("salesChart");
   if (!canvas) return;
 
-  const startDate = new Date("2027-01-01T00:00:00+07:00");
-  const endDate = new Date("2028-01-01T00:00:00+07:00");
+  const currentYear = new Date().toLocaleString("en-US", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric"
+  });
+
+  const startDate = new Date(
+    `${currentYear}-01-01T00:00:00+07:00`
+  );
+
+  const endDate = new Date(
+    `${Number(currentYear) + 1}-01-01T00:00:00+07:00`
+  );
 
   const { data, error } = await db
     .from("wmk_orders")
@@ -736,13 +746,11 @@ async function loadSalesChart() {
 
     const date = new Date(order.created_at);
 
-    const monthParts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jakarta",
-      month: "2-digit"
-    }).formatToParts(date);
-
     const month = Number(
-      monthParts.find(part => part.type === "month").value
+      new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Jakarta",
+        month: "numeric"
+      }).format(date)
     );
 
     revenues[month - 1] += Number(order.total || 0);
@@ -755,7 +763,7 @@ async function loadSalesChart() {
   salesChart = new Chart(canvas, {
     type: "bar",
     data: {
-      labels: labels,
+      labels,
       datasets: [{
         label: "Omzet",
         data: revenues,
@@ -1486,38 +1494,44 @@ async function loadOrders() {
 }
 
 // =====================================
-// REKAP DAN RIWAYAT PESANAN
+// REKAP OMZET BULANAN
 // =====================================
 
-async function loadOrders() {
-  const list = document.getElementById("orderList");
-  const dateInput = document.getElementById("orderDate");
+async function loadMonthlyOrders() {
+  const monthInput = document.getElementById("orderMonth");
 
-  if (!dateInput.value) {
-    dateInput.value = getWIBDate();
+  if (!monthInput.value) {
+    monthInput.value = getWIBMonth();
   }
 
-  const selectedDate = dateInput.value;
-
-  list.textContent = "Memuat riwayat pesanan...";
+  const selectedMonth = monthInput.value;
+  const [year, month] = selectedMonth.split("-").map(Number);
 
   const startDate = new Date(
-    `${selectedDate}T00:00:00+07:00`
+    `${selectedMonth}-01T00:00:00+07:00`
   );
 
+  const nextMonthDate = new Date(Date.UTC(year, month, 1));
+  const nextMonth = nextMonthDate.toISOString().slice(0, 10);
+
   const endDate = new Date(
-    startDate.getTime() + 24 * 60 * 60 * 1000
+    `${nextMonth}T00:00:00+07:00`
   );
+
+  document.getElementById("monthlyRevenue").textContent =
+    "Memuat...";
 
   const { data, error } = await db
     .from("wmk_orders")
-    .select("*, wmk_order_items(*)")
+    .select("total, status")
     .gte("created_at", startDate.toISOString())
-    .lt("created_at", endDate.toISOString())
-    .order("created_at", { ascending: false });
+    .lt("created_at", endDate.toISOString());
 
   if (error) {
-    list.textContent = "Gagal memuat pesanan: " + error.message;
+    document.getElementById("monthlyRevenue").textContent =
+      "Gagal memuat";
+
+    console.error("Gagal memuat omzet bulanan:", error.message);
     return;
   }
 
@@ -1536,189 +1550,17 @@ async function loadOrders() {
     0
   );
 
-  document.getElementById("dailyRevenue").textContent =
+  document.getElementById("monthlyRevenue").textContent =
     formatRupiah(revenue);
 
-  document.getElementById("totalOrders").textContent =
+  document.getElementById("monthlyTotalOrders").textContent =
     orders.length;
 
-  document.getElementById("completedOrders").textContent =
+  document.getElementById("monthlyCompletedOrders").textContent =
     completed.length;
 
-  document.getElementById("cancelledOrders").textContent =
+  document.getElementById("monthlyCancelledOrders").textContent =
     cancelled.length;
-
-  list.innerHTML = "";
-
-  if (orders.length === 0) {
-    list.textContent = "Belum ada pesanan pada tanggal ini.";
-    return;
-  }
-
-  orders.forEach(order => {
-    const row = document.createElement("div");
-    row.className = "order-row";
-
-    const info = document.createElement("div");
-    info.className = "item-info";
-
-    const title = document.createElement("strong");
-    title.textContent =
-      order.order_number || ("Pesanan #" + order.id);
-
-    const customer = document.createElement("div");
-    customer.className = "order-meta";
-    customer.textContent =
-      "Pelanggan: " + (order.customer_name || "-") +
-      " | WhatsApp: " + (order.phone || "-");
-
-    const date = document.createElement("div");
-    date.className = "order-meta";
-    date.textContent = order.created_at
-      ? "Tanggal: " +
-        new Date(order.created_at).toLocaleString("id-ID", {
-          timeZone: "Asia/Jakarta"
-        })
-      : "Tanggal tidak tersedia";
-
-    const orderType = document.createElement("div");
-    orderType.className = "order-meta";
-    orderType.textContent =
-      "Jenis pesanan: " + (order.order_type || "-");
-
-    const deliverySchedule = document.createElement("div");
-    deliverySchedule.className = "order-meta";
-
-    if (order.order_type === "Delivery") {
-      const deliveryDate = order.delivery_date
-        ? new Date(order.delivery_date + "T00:00:00")
-            .toLocaleDateString("id-ID", {
-              day: "2-digit",
-              month: "long",
-              year: "numeric"
-            })
-        : "-";
-
-      const deliveryTime = order.delivery_time
-        ? order.delivery_time.substring(0, 5)
-        : "-";
-
-      deliverySchedule.textContent =
-        "Jadwal Pengantaran: " +
-        deliveryDate + " pukul " + deliveryTime;
-    }
-
-    const lateWarning = document.createElement("div");
-
-    const isLateDelivery =
-      order.order_type === "Delivery" &&
-      order.delivery_date &&
-      order.delivery_time &&
-      order.status !== "Selesai" &&
-      order.status !== "Dibatalkan" &&
-      new Date(
-        `${order.delivery_date}T${order.delivery_time}+07:00`
-      ) < new Date();
-
-    if (isLateDelivery) {
-      lateWarning.textContent =
-        "⚠️ TERLAMBAT DIANTAR! Jadwal pengantaran sudah terlewati.";
-
-      lateWarning.style.color = "#dc2626";
-      lateWarning.style.fontWeight = "bold";
-      lateWarning.style.background = "#fee2e2";
-      lateWarning.style.padding = "10px";
-      lateWarning.style.borderRadius = "8px";
-      lateWarning.style.marginTop = "8px";
-    }
-
-    const itemsTitle = document.createElement("strong");
-    itemsTitle.textContent = "Rincian pesanan:";
-
-    const itemsList = document.createElement("ul");
-    itemsList.className = "order-items";
-
-    (order.wmk_order_items || []).forEach(item => {
-      const li = document.createElement("li");
-      li.textContent =
-        item.item_name + " × " + item.quantity +
-        " — " + formatRupiah(item.subtotal);
-
-      itemsList.appendChild(li);
-    });
-
-    if (!order.wmk_order_items || order.wmk_order_items.length === 0) {
-      const li = document.createElement("li");
-      li.textContent = "Rincian item belum tersedia.";
-      itemsList.appendChild(li);
-    }
-
-    const total = document.createElement("div");
-    total.className = "order-total";
-    total.textContent = "Total: " + formatRupiah(order.total);
-
-    const notes = document.createElement("div");
-    notes.className = "order-meta";
-    notes.textContent = "Catatan: " + (order.notes || "-");
-
-    // Informasi penggunaan kuota membership
-    const cateringInfo = document.createElement("div");
-    const usedCateringPackages =
-      cateringLinksByOrder[order.id] || [];
-
-    if (usedCateringPackages.length > 0) {
-      cateringInfo.textContent =
-        "🎫 Menggunakan Kuota Membership: " +
-        usedCateringPackages.join(", ");
-
-      cateringInfo.style.color = "#15803d";
-      cateringInfo.style.fontWeight = "bold";
-      cateringInfo.style.background = "#dcfce7";
-      cateringInfo.style.padding = "10px";
-      cateringInfo.style.borderRadius = "8px";
-      cateringInfo.style.marginTop = "8px";
-    }
-
-    info.append(
-  title,
-  customer,
-  date,
-  orderType,
-  deliverySchedule,
-  lateWarning,
-  itemsTitle,
-  itemsList,
-  total,
-  cateringInfo,
-  notes
-);
-
-    const actions = document.createElement("div");
-    actions.className = "actions";
-
-    const statusSelect = document.createElement("select");
-    statusSelect.className = "order-status-select";
-
-    ["Baru", "Diproses", "Selesai", "Dibatalkan"].forEach(status => {
-      const option = document.createElement("option");
-      option.value = status;
-      option.textContent = status;
-      statusSelect.appendChild(option);
-    });
-
-    statusSelect.value = order.status || "Baru";
-
-    const updateButton = document.createElement("button");
-    updateButton.className = "success";
-    updateButton.textContent = "Simpan Status";
-
-    updateButton.onclick = () =>
-      updateOrderStatus(order.id, statusSelect.value, updateButton);
-
-    actions.append(statusSelect, updateButton);
-    row.append(info, actions);
-    list.appendChild(row);
-  });
 }
 
 // =====================================
