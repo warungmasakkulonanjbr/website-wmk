@@ -42,11 +42,13 @@ export default {
             .eq("whatsapp_e164", whatsappE164)
             .maybeSingle();
 
-        if (accountError || !account) {
-          return json({
-            error: "Nomor WhatsApp atau password salah.",
-          }, 401);
-        }
+      if (accountError || !account) {
+  console.error("WMK ACCOUNT LOOKUP ERROR:", accountError?.message || "Mapping tidak ditemukan");
+
+  return json({
+    error: "Nomor WhatsApp atau password salah.",
+  }, 401);
+}
 
         // Login menggunakan email internal dan password.
         const { data: loginData, error: loginError } =
@@ -55,11 +57,17 @@ export default {
             password,
           });
 
-        if (loginError || !loginData.session) {
-          return json({
-            error: "Nomor WhatsApp atau password salah.",
-          }, 401);
-        }
+   if (loginError || !loginData.session) {
+  console.error("WMK AUTH LOGIN ERROR:", {
+    message: loginError?.message,
+    status: loginError?.status,
+    code: loginError?.code,
+  });
+
+  return json({
+    error: "Nomor WhatsApp atau password salah.",
+  }, 401);
+}
 
         const session = loginData.session;
 
