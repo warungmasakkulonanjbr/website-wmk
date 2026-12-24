@@ -225,6 +225,56 @@ button:disabled { opacity: .6; cursor: not-allowed; }
   gap: 0 14px;
 }
 
+/* PEMBELIAN CATERING */
+
+.catering-purchase-row {
+  border: 1px solid #eee;
+  padding: 16px;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+
+.catering-purchase-row h4 {
+  margin: 0 0 12px;
+  color: #721f26;
+  overflow-wrap: anywhere;
+}
+
+.catering-purchase-details {
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+.catering-purchase-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.purchase-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.purchase-status.pending {
+  background: #fff2cc;
+  color: #8a5a00;
+}
+
+.purchase-status.paid {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.purchase-status.rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 @media(max-width:600px) {
   .voucher-form-grid {
     grid-template-columns: 1fr;
@@ -234,9 +284,7 @@ button:disabled { opacity: .6; cursor: not-allowed; }
     align-items: flex-start;
     flex-direction: column;
   }
-}
-  
-@media(max-width:600px) {
+
   header {
     align-items: flex-start;
     flex-direction: column;
@@ -282,6 +330,7 @@ button:disabled { opacity: .6; cursor: not-allowed; }
     <h2>ADMIN WMK</h2>
     <small>Warung Masak Kulonan</small>
   </div>
+
   <button id="logoutBtn" class="secondary hidden"
     onclick="logout()">Keluar</button>
 </header>
@@ -355,23 +404,35 @@ button:disabled { opacity: .6; cursor: not-allowed; }
     </div>
 
     <!-- MEMBERSHIP WMK -->
-<div class="card">
-  <h3>Daftar Member WMK</h3>
-  <p>Daftar seluruh pelanggan yang telah terdaftar sebagai member.</p>
+    <div class="card">
+      <h3>Daftar Member WMK</h3>
+      <p>Daftar seluruh pelanggan yang telah terdaftar sebagai member.</p>
 
-  <input
-    type="text"
-    id="memberSearch"
-    placeholder="Cari nama, nomor WhatsApp, atau nomor member..."
-    oninput="filterMembers()"
-  >
+      <input type="text" id="memberSearch"
+        placeholder="Cari nama, nomor WhatsApp, atau nomor member..."
+        oninput="filterMembers()">
 
-  <button onclick="loadMembers()">Muat Ulang Member</button>
+      <button onclick="loadMembers()">Muat Ulang Member</button>
 
-  <div id="memberCount">Memuat jumlah member...</div>
+      <div id="memberCount">Memuat jumlah member...</div>
+      <div id="memberList">Memuat data member...</div>
+    </div>
 
-  <div id="memberList">Memuat data member...</div>
-</div>
+    <!-- PEMBELIAN PAKET CATERING -->
+    <div class="card">
+      <h3>🛒 Pembelian Paket Catering</h3>
+      <p>
+        Periksa pembayaran dan konfirmasi aktivasi paket catering member.
+      </p>
+
+      <button type="button" onclick="loadCateringPurchases()">
+        Muat Ulang Pembelian
+      </button>
+
+      <div id="cateringPurchaseList">
+        Memuat pembelian paket...
+      </div>
+    </div>
 
     <!-- REKAP OMZET HARIAN -->
     <div class="card">
@@ -379,8 +440,7 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <p>Ringkasan transaksi berdasarkan tanggal yang dipilih.</p>
 
       <label>Pilih Tanggal</label>
-      <input type="date" id="orderDate"
-        onchange="loadOrders()">
+      <input type="date" id="orderDate" onchange="loadOrders()">
 
       <div class="summary-grid">
         <div class="summary-box omzet">
@@ -451,119 +511,97 @@ button:disabled { opacity: .6; cursor: not-allowed; }
     <div class="card">
       <h3>Daftar Pesanan</h3>
       <p>Daftar pesanan pelanggan dari website WMK.</p>
+
       <button onclick="loadOrders()">Muat Ulang Pesanan</button>
       <div id="orderList">Memuat riwayat pesanan...</div>
     </div>
 
+    <!-- PENGELOLAAN VOUCHER -->
+    <div class="card">
+      <h3 id="voucherFormTitle">Buat Voucher Baru</h3>
 
-<!-- PENGELOLAAN VOUCHER -->
+      <input type="hidden" id="voucherId">
 
-<div class="card">
-  <h3 id="voucherFormTitle">Buat Voucher Baru</h3>
+      <label>Kode Voucher</label>
+      <input id="voucherCode"
+        placeholder="Contoh: WMKHEMAT10"
+        maxlength="30"
+        style="text-transform:uppercase">
 
-  <input type="hidden" id="voucherId">
-
-  <label>Kode Voucher</label>
-  <input
-    id="voucherCode"
-    placeholder="Contoh: WMKHEMAT10"
-    maxlength="30"
-    style="text-transform:uppercase"
-  >
-
-  <div class="voucher-form-grid">
-
-    <div>
-      <label>Jenis Promo</label>
-      <select id="voucherType" onchange="handleVoucherTypeChange()">
-        <option value="percentage">Diskon Persentase (%)</option>
-        <option value="fixed">Potongan Rupiah (Rp)</option>
-        <option value="free_item">Gratis Produk</option>
-      </select>
-    </div>
-
-    <div id="voucherValueField">
-      <label>Nilai Diskon</label>
-      <input
-        type="number"
-        id="voucherValue"
-        min="1"
-        placeholder="Contoh: 10"
-      >
-    </div>
-
-    <div
-      id="voucherFreeItemFields"
-      class="hidden"
-      style="grid-column:1 / -1;"
-    >
       <div class="voucher-form-grid">
+
         <div>
-          <label>Pilih Produk Gratis</label>
-          <select id="voucherFreeItem">
-            <option value="">Memuat daftar menu...</option>
+          <label>Jenis Promo</label>
+          <select id="voucherType" onchange="handleVoucherTypeChange()">
+            <option value="percentage">Diskon Persentase (%)</option>
+            <option value="fixed">Potongan Rupiah (Rp)</option>
+            <option value="free_item">Gratis Produk</option>
           </select>
         </div>
 
+        <div id="voucherValueField">
+          <label>Nilai Diskon</label>
+          <input type="number" id="voucherValue"
+            min="1" placeholder="Contoh: 10">
+        </div>
+
+        <div id="voucherFreeItemFields"
+          class="hidden" style="grid-column:1 / -1;">
+
+          <div class="voucher-form-grid">
+            <div>
+              <label>Pilih Produk Gratis</label>
+              <select id="voucherFreeItem">
+                <option value="">Memuat daftar menu...</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Jumlah Produk Gratis</label>
+              <input type="number" id="voucherFreeItemQuantity"
+                min="1" step="1" value="1">
+            </div>
+          </div>
+        </div>
+
         <div>
-          <label>Jumlah Produk Gratis</label>
-          <input
-            type="number"
-            id="voucherFreeItemQuantity"
-            min="1"
-            step="1"
-            value="1"
-          >
+          <label>Minimal Pembelian (Rp)</label>
+          <input type="number" id="voucherMinPurchase"
+            min="0" value="0">
+        </div>
+
+        <div>
+          <label>Batas Penggunaan</label>
+          <input type="number" id="voucherMaxUses"
+            min="1" placeholder="Kosongkan jika tidak terbatas">
+        </div>
+
+        <div>
+          <label>Mulai Berlaku</label>
+          <input type="datetime-local" id="voucherStart">
+        </div>
+
+        <div>
+          <label>Berakhir</label>
+          <input type="datetime-local" id="voucherEnd">
         </div>
       </div>
+
+      <button onclick="saveVoucher()">Simpan Voucher</button>
+      <button class="secondary" onclick="resetVoucherForm()">Batal</button>
+
+      <div id="voucherMessage"></div>
     </div>
 
-    <div>
-      <label>Minimal Pembelian (Rp)</label>
-      <input
-        type="number"
-        id="voucherMinPurchase"
-        min="0"
-        value="0"
-      >
+    <div class="card">
+      <h3>Daftar Voucher & Promo</h3>
+      <p>Kelola kode promo yang tersedia untuk pelanggan WMK.</p>
+
+      <button onclick="loadVouchers()">Muat Ulang Voucher</button>
+      <div id="voucherList">Memuat voucher...</div>
     </div>
 
-    <div>
-      <label>Batas Penggunaan</label>
-      <input
-        type="number"
-        id="voucherMaxUses"
-        min="1"
-        placeholder="Kosongkan jika tidak terbatas"
-      >
-    </div>
-
-    <div>
-      <label>Mulai Berlaku</label>
-      <input type="datetime-local" id="voucherStart">
-    </div>
-
-    <div>
-      <label>Berakhir</label>
-      <input type="datetime-local" id="voucherEnd">
-    </div>
-
-  </div>
-
-  <!-- TOMBOL SIMPAN DAN BATAL -->
-  <button onclick="saveVoucher()">Simpan Voucher</button>
-  <button class="secondary" onclick="resetVoucherForm()">Batal</button>
-
-  <div id="voucherMessage"></div>
-</div>
-
-<div class="card">
-  <h3>Daftar Voucher & Promo</h3>
-  <p>Kelola kode promo yang tersedia untuk pelanggan WMK.</p>
-
-  <button onclick="loadVouchers()">Muat Ulang Voucher</button>
-
-  <div id="voucherList">Memuat voucher...</div>
+  </section>
 </div>
 
 <script>
@@ -571,7 +609,7 @@ const SUPABASE_URL =
   "https://yzpjvhwnqcjomphrlryw.supabase.co";
 
 const SUPABASE_KEY =
-  "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
+  "sb_publishable_jSDps8bTIPnqf_HdRjtPC_Q_sFqEKM9";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
@@ -580,7 +618,9 @@ const db = window.supabase.createClient(
 
 const STORAGE_BUCKET = "wmk-menu-images";
 
+// =====================================
 // LOGIN ADMIN
+// =====================================
 
 async function login() {
   const email = document.getElementById("email").value.trim();
@@ -625,17 +665,42 @@ async function checkAdmin() {
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
 
-loadMenus();
-loadMembers();
-loadPackages();
-loadVouchers();
-loadVoucherMenuOptions();
-loadOrders();
-loadMonthlyOrders();
-loadSalesChart();
+  loadMenus();
+  loadMembers();
+  loadPackages();
+  loadCateringPurchases();
+  loadVouchers();
+  loadVoucherMenuOptions();
+  loadOrders();
+  loadMonthlyOrders();
+  loadSalesChart();
 }
 
+// =====================================
+// LOGIN DAN LOGOUT
+// =====================================
+
+function showLogin() {
+  document.getElementById("loginSection").classList.remove("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+  document.getElementById("logoutBtn").classList.add("hidden");
+}
+
+async function logout() {
+  await db.auth.signOut();
+  showLogin();
+
+  document.getElementById("loginMessage").textContent =
+    "Anda sudah keluar.";
+}
+
+function showMessage(message) {
+  document.getElementById("message").textContent = message;
+}
+
+// =====================================
 // GRAFIK OMZET JANUARI - DESEMBER 2027
+// =====================================
 
 let salesChart = null;
 
@@ -689,10 +754,8 @@ async function loadSalesChart() {
 
   salesChart = new Chart(canvas, {
     type: "bar",
-
     data: {
       labels: labels,
-
       datasets: [{
         label: "Omzet",
         data: revenues,
@@ -701,34 +764,25 @@ async function loadSalesChart() {
         maxBarThickness: 42
       }]
     },
-
     options: {
       responsive: true,
       maintainAspectRatio: false,
-
       plugins: {
-        legend: {
-          display: false
-        },
-
+        legend: { display: false },
         tooltip: {
           callbacks: {
             label: function(context) {
-              return "Omzet: " +
-                formatRupiah(context.raw);
+              return "Omzet: " + formatRupiah(context.raw);
             }
           }
         }
       },
-
       scales: {
         y: {
           beginAtZero: true,
-
           ticks: {
             callback: function(value) {
-              return "Rp" +
-                Number(value).toLocaleString("id-ID");
+              return "Rp" + Number(value).toLocaleString("id-ID");
             }
           }
         }
@@ -737,27 +791,9 @@ async function loadSalesChart() {
   });
 }
 
-// LOGIN DAN LOGOUT
-
-function showLogin() {
-  document.getElementById("loginSection").classList.remove("hidden");
-  document.getElementById("dashboard").classList.add("hidden");
-  document.getElementById("logoutBtn").classList.add("hidden");
-}
-
-async function logout() {
-  await db.auth.signOut();
-  showLogin();
-
-  document.getElementById("loginMessage").textContent =
-    "Anda sudah keluar.";
-}
-
-function showMessage(message) {
-  document.getElementById("message").textContent = message;
-}
-
+// =====================================
 // PREVIEW FOTO MENU
+// =====================================
 
 document.getElementById("menuImage").addEventListener("change", function() {
   const file = this.files[0];
@@ -781,7 +817,9 @@ document.getElementById("menuImage").addEventListener("change", function() {
   preview.classList.remove("hidden");
 });
 
+// =====================================
 // UPLOAD FOTO KE SUPABASE STORAGE
+// =====================================
 
 async function uploadMenuImage(file) {
   const extension = file.name.split(".").pop()
@@ -798,9 +836,7 @@ async function uploadMenuImage(file) {
       upsert: false
     });
 
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
   const { data } = db.storage
     .from(STORAGE_BUCKET)
@@ -809,7 +845,9 @@ async function uploadMenuImage(file) {
   return data.publicUrl;
 }
 
+// =====================================
 // MEMBERSHIP WMK
+// =====================================
 
 let allMembers = [];
 
@@ -842,15 +880,12 @@ async function loadMembers() {
     }
 
     allMembers = members;
-
     renderMembers(allMembers);
 
   } catch (error) {
     console.error("Gagal memuat member:", error);
 
-    list.textContent =
-      "Gagal memuat member: " + error.message;
-
+    list.textContent = "Gagal memuat member: " + error.message;
     count.textContent = "";
   }
 }
@@ -912,7 +947,9 @@ function filterMembers() {
   renderMembers(filtered);
 }
 
+// =====================================
 // MENU
+// =====================================
 
 async function loadMenus() {
   const list = document.getElementById("menuList");
@@ -946,8 +983,7 @@ async function loadMenus() {
       Number(menu.price).toLocaleString("id-ID");
 
     const status = document.createElement("div");
-    status.className =
-      menu.is_available ? "status" : "status off";
+    status.className = menu.is_available ? "status" : "status off";
     status.textContent =
       menu.is_available ? "Tersedia" : "Tidak tersedia";
 
@@ -1050,9 +1086,7 @@ async function saveMenu() {
         .insert(values);
     }
 
-    if (result.error) {
-      throw result.error;
-    }
+    if (result.error) throw result.error;
 
     resetMenuForm();
     await loadMenus();
@@ -1140,7 +1174,9 @@ async function deleteMenu(menu) {
   showMessage("Menu berhasil dihapus.");
 }
 
+// =====================================
 // TANGGAL WIB
+// =====================================
 
 function getWIBDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -1158,14 +1194,6 @@ function getWIBDate() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-// FORMAT RUPIAH
-
-function formatRupiah(value) {
-  return "Rp" + Number(value || 0).toLocaleString("id-ID");
-}
-
-// BULAN WIB
-
 function getWIBMonth() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -1181,7 +1209,13 @@ function getWIBMonth() {
   return `${values.year}-${values.month}`;
 }
 
+function formatRupiah(value) {
+  return "Rp" + Number(value || 0).toLocaleString("id-ID");
+}
+
+// =====================================
 // REKAP OMZET BULANAN
+// =====================================
 
 async function loadMonthlyOrders() {
   const monthInput = document.getElementById("orderMonth");
@@ -1197,20 +1231,14 @@ async function loadMonthlyOrders() {
     `${selectedMonth}-01T00:00:00+07:00`
   );
 
-  const nextMonthDate = new Date(
-    Date.UTC(year, month, 1)
-  );
-
-  const nextMonth = nextMonthDate
-    .toISOString()
-    .slice(0, 10);
+  const nextMonthDate = new Date(Date.UTC(year, month, 1));
+  const nextMonth = nextMonthDate.toISOString().slice(0, 10);
 
   const endDate = new Date(
     `${nextMonth}T00:00:00+07:00`
   );
 
-  document.getElementById("monthlyRevenue").textContent =
-    "Memuat...";
+  document.getElementById("monthlyRevenue").textContent = "Memuat...";
 
   const { data, error } = await db
     .from("wmk_orders")
@@ -1254,7 +1282,9 @@ async function loadMonthlyOrders() {
     cancelled.length;
 }
 
+// =====================================
 // REKAP DAN RIWAYAT PESANAN
+// =====================================
 
 async function loadOrders() {
   const list = document.getElementById("orderList");
@@ -1284,8 +1314,7 @@ async function loadOrders() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    list.textContent =
-      "Gagal memuat pesanan: " + error.message;
+    list.textContent = "Gagal memuat pesanan: " + error.message;
     return;
   }
 
@@ -1319,8 +1348,7 @@ async function loadOrders() {
   list.innerHTML = "";
 
   if (orders.length === 0) {
-    list.textContent =
-      "Belum ada pesanan pada tanggal ini.";
+    list.textContent = "Belum ada pesanan pada tanggal ini.";
     return;
   }
 
@@ -1345,62 +1373,61 @@ async function loadOrders() {
     date.className = "order-meta";
     date.textContent = order.created_at
       ? "Tanggal: " +
-        new Date(order.created_at).toLocaleString(
-          "id-ID",
-          { timeZone: "Asia/Jakarta" }
-        )
+        new Date(order.created_at).toLocaleString("id-ID", {
+          timeZone: "Asia/Jakarta"
+        })
       : "Tanggal tidak tersedia";
 
     const orderType = document.createElement("div");
     orderType.className = "order-meta";
     orderType.textContent =
       "Jenis pesanan: " + (order.order_type || "-");
+
     const deliverySchedule = document.createElement("div");
-deliverySchedule.className = "order-meta";
+    deliverySchedule.className = "order-meta";
 
-if (order.order_type === "Delivery") {
-  const deliveryDate = order.delivery_date
-    ? new Date(order.delivery_date + "T00:00:00")
-        .toLocaleDateString("id-ID", {
-          day: "2-digit",
-          month: "long",
-          year: "numeric"
-        })
-    : "-";
+    if (order.order_type === "Delivery") {
+      const deliveryDate = order.delivery_date
+        ? new Date(order.delivery_date + "T00:00:00")
+            .toLocaleDateString("id-ID", {
+              day: "2-digit",
+              month: "long",
+              year: "numeric"
+            })
+        : "-";
 
-  const deliveryTime = order.delivery_time
-    ? order.delivery_time.substring(0, 5)
-    : "-";
+      const deliveryTime = order.delivery_time
+        ? order.delivery_time.substring(0, 5)
+        : "-";
 
-  deliverySchedule.textContent =
-    "Jadwal Pengantaran: " +
-    deliveryDate + " pukul " + deliveryTime;
-} else {
-  deliverySchedule.textContent = "";
-}
+      deliverySchedule.textContent =
+        "Jadwal Pengantaran: " +
+        deliveryDate + " pukul " + deliveryTime;
+    }
+
     const lateWarning = document.createElement("div");
 
-const isLateDelivery =
-  order.order_type === "Delivery" &&
-  order.delivery_date &&
-  order.delivery_time &&
-  order.status !== "Selesai" &&
-  order.status !== "Dibatalkan" &&
-  new Date(
-    `${order.delivery_date}T${order.delivery_time}+07:00`
-  ) < new Date();
+    const isLateDelivery =
+      order.order_type === "Delivery" &&
+      order.delivery_date &&
+      order.delivery_time &&
+      order.status !== "Selesai" &&
+      order.status !== "Dibatalkan" &&
+      new Date(
+        `${order.delivery_date}T${order.delivery_time}+07:00`
+      ) < new Date();
 
-if (isLateDelivery) {
-  lateWarning.textContent =
-    "⚠️ TERLAMBAT DIANTAR! Jadwal pengantaran sudah terlewati.";
+    if (isLateDelivery) {
+      lateWarning.textContent =
+        "⚠️ TERLAMBAT DIANTAR! Jadwal pengantaran sudah terlewati.";
 
-  lateWarning.style.color = "#dc2626";
-  lateWarning.style.fontWeight = "bold";
-  lateWarning.style.background = "#fee2e2";
-  lateWarning.style.padding = "10px";
-  lateWarning.style.borderRadius = "8px";
-  lateWarning.style.marginTop = "8px";
-}
+      lateWarning.style.color = "#dc2626";
+      lateWarning.style.fontWeight = "bold";
+      lateWarning.style.background = "#fee2e2";
+      lateWarning.style.padding = "10px";
+      lateWarning.style.borderRadius = "8px";
+      lateWarning.style.marginTop = "8px";
+    }
 
     const itemsTitle = document.createElement("strong");
     itemsTitle.textContent = "Rincian pesanan:";
@@ -1417,10 +1444,7 @@ if (isLateDelivery) {
       itemsList.appendChild(li);
     });
 
-    if (
-      !order.wmk_order_items ||
-      order.wmk_order_items.length === 0
-    ) {
+    if (!order.wmk_order_items || order.wmk_order_items.length === 0) {
       const li = document.createElement("li");
       li.textContent = "Rincian item belum tersedia.";
       itemsList.appendChild(li);
@@ -1428,26 +1452,24 @@ if (isLateDelivery) {
 
     const total = document.createElement("div");
     total.className = "order-total";
-    total.textContent =
-      "Total: " + formatRupiah(order.total);
+    total.textContent = "Total: " + formatRupiah(order.total);
 
     const notes = document.createElement("div");
     notes.className = "order-meta";
-    notes.textContent =
-      "Catatan: " + (order.notes || "-");
+    notes.textContent = "Catatan: " + (order.notes || "-");
 
-info.append(
-  title,
-  customer,
-  date,
-  orderType,
-  deliverySchedule,
-  lateWarning,
-  itemsTitle,
-  itemsList,
-  total,
-  notes
-);
+    info.append(
+      title,
+      customer,
+      date,
+      orderType,
+      deliverySchedule,
+      lateWarning,
+      itemsTitle,
+      itemsList,
+      total,
+      notes
+    );
 
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -1469,11 +1491,7 @@ info.append(
     updateButton.textContent = "Simpan Status";
 
     updateButton.onclick = () =>
-      updateOrderStatus(
-        order.id,
-        statusSelect.value,
-        updateButton
-      );
+      updateOrderStatus(order.id, statusSelect.value, updateButton);
 
     actions.append(statusSelect, updateButton);
     row.append(info, actions);
@@ -1481,12 +1499,19 @@ info.append(
   });
 }
 
-  // PEMERIKSAAN PESANAN OTOMATIS SETIAP 30 DETIK
+// =====================================
+// PEMERIKSAAN PESANAN OTOMATIS 30 DETIK
+// =====================================
 
 setInterval(() => {
-  loadOrders();
+  if (!document.getElementById("dashboard").classList.contains("hidden")) {
+    loadOrders();
+  }
 }, 30000);
+
+// =====================================
 // UPDATE STATUS PESANAN
+// =====================================
 
 async function updateOrderStatus(orderId, newStatus, button) {
   button.disabled = true;
@@ -1512,13 +1537,9 @@ async function updateOrderStatus(orderId, newStatus, button) {
   await loadSalesChart();
 }
 
-  
 // =====================================
-// PENGELOLAAN VOUCHER DAN PROMO
+// VOUCHER DAN PROMO
 // =====================================
-
-
-// MEMUAT PRODUK UNTUK VOUCHER GRATIS
 
 async function loadVoucherMenuOptions() {
   const select = document.getElementById("voucherFreeItem");
@@ -1532,9 +1553,7 @@ async function loadVoucherMenuOptions() {
     .order("name");
 
   if (error) {
-    select.innerHTML =
-      '<option value="">Gagal memuat menu</option>';
-
+    select.innerHTML = '<option value="">Gagal memuat menu</option>';
     console.error("Gagal memuat pilihan produk:", error);
     return;
   }
@@ -1555,19 +1574,12 @@ async function loadVoucherMenuOptions() {
   }
 }
 
-// MENGATUR FORM BERDASARKAN JENIS PROMO
-
 function handleVoucherTypeChange() {
   const type = document.getElementById("voucherType").value;
 
-  const valueField =
-    document.getElementById("voucherValueField");
-
-  const freeItemFields =
-    document.getElementById("voucherFreeItemFields");
-
-  const valueInput =
-    document.getElementById("voucherValue");
+  const valueField = document.getElementById("voucherValueField");
+  const freeItemFields = document.getElementById("voucherFreeItemFields");
+  const valueInput = document.getElementById("voucherValue");
 
   if (type === "free_item") {
     valueField.classList.add("hidden");
@@ -1582,16 +1594,13 @@ function handleVoucherTypeChange() {
     }
   }
 }
-  
+
 function voucherMessage(message) {
   document.getElementById("voucherMessage").textContent = message;
 }
 
-// FORMAT TANGGAL UNTUK INPUT EDIT
-
 function toLocalDateTime(value) {
   const date = new Date(value);
-
   const pad = number => String(number).padStart(2, "0");
 
   return (
@@ -1603,12 +1612,8 @@ function toLocalDateTime(value) {
   );
 }
 
-// MEMUAT DAFTAR VOUCHER
-
-
 async function loadVouchers() {
   const list = document.getElementById("voucherList");
-
   list.textContent = "Memuat voucher...";
 
   const { data, error } = await db
@@ -1617,8 +1622,7 @@ async function loadVouchers() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    list.textContent =
-      "Gagal memuat voucher: " + error.message;
+    list.textContent = "Gagal memuat voucher: " + error.message;
     return;
   }
 
@@ -1642,24 +1646,19 @@ async function loadVouchers() {
     const discount = document.createElement("small");
 
     if (voucher.discount_type === "percentage") {
-      discount.textContent =
-        "Diskon: " + voucher.discount_value + "%";
-
+      discount.textContent = "Diskon: " + voucher.discount_value + "%";
     } else if (voucher.discount_type === "fixed") {
       discount.textContent =
         "Potongan: " + formatRupiah(voucher.discount_value);
-
     } else {
       discount.textContent =
-        "Gratis: " +
-        voucher.free_item_quantity + " × " +
-        voucher.free_item_name;
+        "Gratis: " + voucher.free_item_quantity +
+        " × " + voucher.free_item_name;
     }
 
     const minimum = document.createElement("small");
     minimum.textContent =
-      "Minimal pembelian: " +
-      formatRupiah(voucher.min_purchase);
+      "Minimal pembelian: " + formatRupiah(voucher.min_purchase);
 
     const validity = document.createElement("small");
     validity.textContent =
@@ -1682,20 +1681,10 @@ async function loadVouchers() {
       " / " + (voucher.max_uses ?? "Tidak terbatas");
 
     const status = document.createElement("div");
-    status.className =
-      voucher.is_active ? "status" : "status off";
+    status.className = voucher.is_active ? "status" : "status off";
+    status.textContent = voucher.is_active ? "Aktif" : "Nonaktif";
 
-    status.textContent =
-      voucher.is_active ? "Aktif" : "Nonaktif";
-
-    info.append(
-      code,
-      discount,
-      minimum,
-      validity,
-      usage,
-      status
-    );
+    info.append(code, discount, minimum, validity, usage, status);
 
     const actions = document.createElement("div");
     actions.className = "actions";
@@ -1708,7 +1697,6 @@ async function loadVouchers() {
     toggle.className = "success";
     toggle.textContent =
       voucher.is_active ? "Nonaktifkan" : "Aktifkan";
-
     toggle.onclick = () => toggleVoucher(voucher);
 
     const remove = document.createElement("button");
@@ -1718,13 +1706,9 @@ async function loadVouchers() {
 
     actions.append(edit, toggle, remove);
     row.append(info, actions);
-
     list.appendChild(row);
   });
 }
-
-// SIMPAN VOUCHER BARU ATAU EDIT
-
 
 async function saveVoucher() {
   const id = document.getElementById("voucherId").value;
@@ -1752,15 +1736,10 @@ async function saveVoucher() {
   const maxUsesInput =
     document.getElementById("voucherMaxUses").value;
 
-  const maxUses = maxUsesInput === ""
-    ? null
-    : Number(maxUsesInput);
+  const maxUses = maxUsesInput === "" ? null : Number(maxUsesInput);
 
-  const startInput =
-    document.getElementById("voucherStart").value;
-
-  const endInput =
-    document.getElementById("voucherEnd").value;
+  const startInput = document.getElementById("voucherStart").value;
+  const endInput = document.getElementById("voucherEnd").value;
 
   if (!/^[A-Z0-9_-]{3,30}$/.test(code)) {
     voucherMessage(
@@ -1775,14 +1754,10 @@ async function saveVoucher() {
       return;
     }
 
-    if (
-      !Number.isInteger(freeItemQuantity) ||
-      freeItemQuantity < 1
-    ) {
+    if (!Number.isInteger(freeItemQuantity) || freeItemQuantity < 1) {
       voucherMessage("Jumlah produk gratis minimal 1.");
       return;
     }
-
   } else {
     if (!Number.isFinite(value) || value <= 0) {
       voucherMessage("Nilai diskon harus lebih dari 0.");
@@ -1795,18 +1770,12 @@ async function saveVoucher() {
     }
   }
 
-  if (
-    !Number.isFinite(minPurchase) ||
-    minPurchase < 0
-  ) {
+  if (!Number.isFinite(minPurchase) || minPurchase < 0) {
     voucherMessage("Minimal pembelian tidak valid.");
     return;
   }
 
-  if (
-    maxUses !== null &&
-    (!Number.isInteger(maxUses) || maxUses < 1)
-  ) {
+  if (maxUses !== null && (!Number.isInteger(maxUses) || maxUses < 1)) {
     voucherMessage("Batas penggunaan harus bilangan bulat positif.");
     return;
   }
@@ -1832,12 +1801,8 @@ async function saveVoucher() {
     code,
     discount_type: type,
     discount_value: value,
-    free_item_name: type === "free_item"
-      ? freeItemName
-      : null,
-    free_item_quantity: type === "free_item"
-      ? freeItemQuantity
-      : 1,
+    free_item_name: type === "free_item" ? freeItemName : null,
+    free_item_quantity: type === "free_item" ? freeItemQuantity : 1,
     min_purchase: minPurchase,
     max_uses: maxUses,
     starts_at: startsAt.toISOString(),
@@ -1855,31 +1820,23 @@ async function saveVoucher() {
     let result;
 
     if (id) {
-      result = await db
-        .from("wmk_vouchers")
+      result = await db.from("wmk_vouchers")
         .update(values)
         .eq("id", id);
     } else {
-      result = await db
-        .from("wmk_vouchers")
+      result = await db.from("wmk_vouchers")
         .insert(values);
     }
 
-    if (result.error) {
-      throw result.error;
-    }
+    if (result.error) throw result.error;
 
     resetVoucherForm();
     await loadVouchers();
-
     voucherMessage("Voucher berhasil disimpan.");
 
   } catch (error) {
     console.error("Gagal menyimpan voucher:", error);
-
-    voucherMessage(
-      "Gagal menyimpan voucher: " + error.message
-    );
+    voucherMessage("Gagal menyimpan voucher: " + error.message);
 
   } finally {
     button.disabled = false;
@@ -1887,32 +1844,19 @@ async function saveVoucher() {
   }
 }
 
-
-// EDIT VOUCHER
-
-
 function editVoucher(voucher) {
-  document.getElementById("voucherId").value =
-    voucher.id;
-
-  document.getElementById("voucherCode").value =
-    voucher.code;
-
-  document.getElementById("voucherType").value =
-    voucher.discount_type;
+  document.getElementById("voucherId").value = voucher.id;
+  document.getElementById("voucherCode").value = voucher.code;
+  document.getElementById("voucherType").value = voucher.discount_type;
 
   handleVoucherTypeChange();
 
   document.getElementById("voucherValue").value =
     voucher.discount_value;
 
-  const freeItemSelect =
-    document.getElementById("voucherFreeItem");
+  const freeItemSelect = document.getElementById("voucherFreeItem");
 
-  if (
-    voucher.discount_type === "free_item" &&
-    voucher.free_item_name
-  ) {
+  if (voucher.discount_type === "free_item" && voucher.free_item_name) {
     const exists = Array.from(freeItemSelect.options)
       .some(option => option.value === voucher.free_item_name);
 
@@ -1947,14 +1891,8 @@ function editVoucher(voucher) {
 
   voucherMessage("Sedang mengedit " + voucher.code);
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
-
-// RESET FORM
-
 
 function resetVoucherForm() {
   document.getElementById("voucherId").value = "";
@@ -1978,15 +1916,8 @@ function resetVoucherForm() {
   voucherMessage("");
 }
 
-// HAPUS VOUCHER
-
 async function deleteVoucher(voucher) {
-  if (
-    !confirm(
-      "Yakin ingin menghapus voucher " +
-      voucher.code + "?"
-    )
-  ) {
+  if (!confirm("Yakin ingin menghapus voucher " + voucher.code + "?")) {
     return;
   }
 
@@ -1996,26 +1927,26 @@ async function deleteVoucher(voucher) {
     .eq("id", voucher.id);
 
   if (error) {
-    voucherMessage(
-      "Gagal menghapus voucher: " + error.message
-    );
+    voucherMessage("Gagal menghapus voucher: " + error.message);
     return;
   }
 
   await loadVouchers();
-
   resetVoucherForm();
-
   voucherMessage("Voucher berhasil dihapus.");
 }
 
-// CATERING
+// =====================================
+// CATERING: PENGELOLAAN PAKET
+// =====================================
 
 async function loadPackages() {
   const list = document.getElementById("packageList");
 
   if (!list) {
-    console.warn("Elemen packageList tidak ditemukan. loadPackages dilewati.");
+    console.warn(
+      "Elemen packageList tidak ditemukan. loadPackages dilewati."
+    );
     return;
   }
 
@@ -2048,8 +1979,7 @@ async function loadPackages() {
       "Harga: Rp" + Number(pkg.price).toLocaleString("id-ID");
 
     const status = document.createElement("div");
-    status.className =
-      pkg.is_available ? "status" : "status off";
+    status.className = pkg.is_available ? "status" : "status off";
     status.textContent =
       pkg.is_available ? "Tersedia" : "Tidak tersedia";
 
@@ -2114,7 +2044,271 @@ async function togglePackage(pkg) {
   loadPackages();
 }
 
+// ==========================================
+// PEMBELIAN PAKET CATERING MEMBER
+// ==========================================
+
+async function loadCateringPurchases() {
+  const container = document.getElementById("cateringPurchaseList");
+
+  if (!container) return;
+
+  container.textContent = "Memuat pembelian paket...";
+
+  try {
+    const { data, error } = await db
+      .from("wmk_membership_purchases")
+      .select(`
+        id,
+        transaction_number,
+        member_id,
+        package_period,
+        package_type,
+        price,
+        delivery_quota,
+        payment_status,
+        validated_at,
+        created_at,
+        wmk_members (
+          full_name,
+          phone,
+          member_number
+        )
+      `)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    container.replaceChildren();
+
+    if (!data || data.length === 0) {
+      container.textContent = "Belum ada pembelian paket catering.";
+      return;
+    }
+
+    const packageNames = {
+      lauk_hemat: "Lauk Hemat",
+      lauk_lengkap: "Lauk Lengkap",
+      nasi_hemat: "Nasi Hemat",
+      nasi_lengkap: "Nasi Lengkap"
+    };
+
+    const statusNames = {
+      pending: "Menunggu pembayaran",
+      paid: "Sudah dibayar • Paket aktif",
+      rejected: "Pembelian ditolak"
+    };
+
+    data.forEach(purchase => {
+      const member = purchase.wmk_members || {};
+
+      const card = document.createElement("div");
+      card.className = "catering-purchase-row";
+
+      const title = document.createElement("h4");
+      title.textContent =
+        purchase.transaction_number || "Transaksi tanpa nomor";
+
+      const details = document.createElement("div");
+      details.className = "catering-purchase-details";
+
+      const rows = [
+        ["Nama Member", member.full_name || "-"],
+        ["Nomor WhatsApp", member.phone || "-"],
+        ["Nomor Member", member.member_number || "-"],
+        ["Kategori", packageNames[purchase.package_type] || purchase.package_type],
+        ["Periode", purchase.package_period === "weekly" ? "7 Hari" : "28 Hari"],
+        ["Kuota", `${purchase.delivery_quota} kali`],
+        ["Harga", formatRupiah(purchase.price)],
+        ["Tanggal Pembelian", formatPurchaseDate(purchase.created_at)],
+        ["Tanggal Aktivasi", formatPurchaseDate(purchase.validated_at)]
+      ];
+
+      rows.forEach(([label, value]) => {
+        const line = document.createElement("div");
+        const strong = document.createElement("strong");
+
+        strong.textContent = label + ": ";
+        line.append(strong, document.createTextNode(String(value)));
+        details.appendChild(line);
+      });
+
+      const statusLine = document.createElement("div");
+      const statusLabel = document.createElement("strong");
+      statusLabel.textContent = "Status: ";
+
+      const statusBadge = document.createElement("span");
+      statusBadge.className =
+        "purchase-status " + purchase.payment_status;
+      statusBadge.textContent =
+        statusNames[purchase.payment_status] ||
+        purchase.payment_status;
+
+      statusLine.append(statusLabel, statusBadge);
+      details.appendChild(statusLine);
+
+      card.append(title, details);
+
+      if (purchase.payment_status === "pending") {
+        const actions = document.createElement("div");
+        actions.className = "catering-purchase-actions";
+
+        const confirmButton = document.createElement("button");
+        confirmButton.type = "button";
+        confirmButton.className = "success";
+        confirmButton.textContent = "Konfirmasi Pembayaran";
+
+        confirmButton.addEventListener("click", () => {
+          confirmCateringPurchase(purchase.id, confirmButton, rejectButton);
+        });
+
+        const rejectButton = document.createElement("button");
+        rejectButton.type = "button";
+        rejectButton.className = "danger";
+        rejectButton.textContent = "Tolak Pembelian";
+
+        rejectButton.addEventListener("click", () => {
+          rejectCateringPurchase(purchase.id, rejectButton, confirmButton);
+        });
+
+        actions.append(confirmButton, rejectButton);
+        card.appendChild(actions);
+      }
+
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("Gagal memuat pembelian catering:", error);
+    container.textContent =
+      "Gagal memuat pembelian: " + error.message;
+  }
+}
+
+function formatPurchaseDate(value) {
+  if (!value) return "-";
+
+  return new Date(value).toLocaleString("id-ID", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Jakarta"
+  });
+}
+
+// ==========================================
+// KONFIRMASI PEMBAYARAN CATERING
+// ==========================================
+
+async function confirmCateringPurchase(
+  purchaseId,
+  button,
+  otherButton
+) {
+  const confirmed = confirm(
+    "Apakah pembayaran paket ini benar-benar sudah diterima?\n\n" +
+    "Jika dikonfirmasi, kuota catering akan langsung diaktifkan."
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Memproses...";
+
+  if (otherButton) otherButton.disabled = true;
+
+  try {
+    const { data, error } = await db
+      .from("wmk_membership_purchases")
+      .update({
+        payment_status: "paid"
+      })
+      .eq("id", purchaseId)
+      .eq("payment_status", "pending")
+      .select("id, payment_status");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      alert("Transaksi sudah berubah status atau tidak ditemukan.");
+      await loadCateringPurchases();
+      return;
+    }
+
+    alert(
+      "Pembayaran berhasil dikonfirmasi.\n" +
+      "Kuota catering member sudah diaktifkan."
+    );
+
+    await loadCateringPurchases();
+
+  } catch (error) {
+    console.error("Gagal mengonfirmasi pembayaran:", error);
+    alert("Gagal mengonfirmasi pembayaran: " + error.message);
+
+    button.disabled = false;
+    button.textContent = "Konfirmasi Pembayaran";
+
+    if (otherButton) otherButton.disabled = false;
+  }
+}
+
+// ==========================================
+// TOLAK PEMBELIAN CATERING
+// ==========================================
+
+async function rejectCateringPurchase(
+  purchaseId,
+  button,
+  otherButton
+) {
+  const confirmed = confirm(
+    "Apakah kakak yakin ingin menolak pembelian paket ini?\n\n" +
+    "Kuota tidak akan ditambahkan ke akun member."
+  );
+
+  if (!confirmed) return;
+
+  button.disabled = true;
+  button.textContent = "Memproses...";
+
+  if (otherButton) otherButton.disabled = true;
+
+  try {
+    const { data, error } = await db
+      .from("wmk_membership_purchases")
+      .update({
+        payment_status: "rejected"
+      })
+      .eq("id", purchaseId)
+      .eq("payment_status", "pending")
+      .select("id, payment_status");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      alert("Transaksi sudah berubah status atau tidak ditemukan.");
+      await loadCateringPurchases();
+      return;
+    }
+
+    alert("Pembelian paket berhasil ditolak.");
+
+    await loadCateringPurchases();
+
+  } catch (error) {
+    console.error("Gagal menolak pembelian:", error);
+    alert("Gagal menolak pembelian: " + error.message);
+
+    button.disabled = false;
+    button.textContent = "Tolak Pembelian";
+
+    if (otherButton) otherButton.disabled = false;
+  }
+}
+
+// =====================================
 // PERIKSA SESI LOGIN
+// =====================================
 
 db.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT" || !session) {
