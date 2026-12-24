@@ -11,8 +11,11 @@ export default {
     { auth: "publishable" },
     async (req, ctx) => {
       try {
+        // 1. Validasi metode request
         if (req.method !== "POST") {
-          return json({ error: "Method tidak diizinkan." }, 405);
+          return json({
+            error: "Method tidak diizinkan.",
+          }, 405);
         }
 
         const body = await req.json();
@@ -20,31 +23,34 @@ export default {
         const phoneLocal = String(body.phoneLocal ?? "").trim();
         const password = String(body.password ?? "");
 
- if (!/^08[0-9]{8,12}$/.test(phoneLocal)) {
-  console.error("WMK PHONE VALIDATION ERROR:", {
-    phoneLength: phoneLocal.length,
-    startsWith08: phoneLocal.startsWith("08"),
-  });
+        // 2. Validasi nomor WhatsApp
+        if (!/^08[0-9]{8,12}$/.test(phoneLocal)) {
+          console.error("WMK PHONE VALIDATION ERROR:", {
+            phoneLength: phoneLocal.length,
+            startsWith08: phoneLocal.startsWith("08"),
+          });
 
-  return json({
-    error: "Format nomor WhatsApp tidak valid.",
-  }, 400);
-}
+          return json({
+            error: "Format nomor WhatsApp tidak valid.",
+          }, 400);
+        }
 
-      if (!password || password.length > 128) {
-  console.error("WMK LOGIN VALIDATION ERROR:", {
-    passwordPresent: password.length > 0,
-    passwordLength: password.length,
-  });
+        // 3. Validasi password
+        if (!password || password.length > 128) {
+          console.error("WMK LOGIN VALIDATION ERROR:", {
+            passwordPresent: password.length > 0,
+            passwordLength: password.length,
+          });
 
-  return json({
-    error: "Nomor WhatsApp atau password salah.",
-  }, 401);
-}
+          return json({
+            error: "Nomor WhatsApp atau password salah.",
+          }, 401);
+        }
 
+        // 4. Normalisasi nomor WhatsApp
         const whatsappE164 = "+62" + phoneLocal.substring(1);
 
-        // Cari email internal berdasarkan nomor WhatsApp.
+        // 5. Cari akun berdasarkan nomor WhatsApp
         const { data: account, error: accountError } =
           await ctx.supabaseAdmin
             .from("account_login_map")
@@ -52,33 +58,37 @@ export default {
             .eq("whatsapp_e164", whatsappE164)
             .maybeSingle();
 
-      if (accountError || !account) {
-  console.error("WMK ACCOUNT LOOKUP ERROR:", accountError?.message || "Mapping tidak ditemukan");
+        if (accountError || !account) {
+          console.error(
+            "WMK ACCOUNT LOOKUP ERROR:",
+            accountError?.message || "Mapping tidak ditemukan",
+          );
 
-  return json({
-    error: "Nomor WhatsApp atau password salah.",
-  }, 401);
-}
+          return json({
+            error: "Nomor WhatsApp atau password salah.",
+          }, 401);
+        }
 
-        // Login menggunakan email internal dan password.
+        // 6. Autentikasi menggunakan Supabase Auth
         const { data: loginData, error: loginError } =
           await ctx.supabase.auth.signInWithPassword({
             email: account.auth_email,
             password,
           });
 
-   if (loginError || !loginData.session) {
-  console.error("WMK AUTH LOGIN ERROR:", {
-    message: loginError?.message,
-    status: loginError?.status,
-    code: loginError?.code,
-  });
+        if (loginError || !loginData.session) {
+          console.error("WMK AUTH LOGIN ERROR:", {
+            message: loginError?.message,
+            status: loginError?.status,
+            code: loginError?.code,
+          });
 
-  return json({
-    error: "Nomor WhatsApp atau password salah.",
-  }, 401);
-}
+          return json({
+            error: "Nomor WhatsApp atau password salah.",
+          }, 401);
+        }
 
+        // 7. Login berhasil
         const session = loginData.session;
 
         return json({
@@ -94,12 +104,12 @@ export default {
         });
 
       } catch (error) {
-        console.error("WMK login error:", error);
+        console.error("WMK LOGIN UNEXPECTED ERROR:", error);
 
         return json({
           error: "Login gagal diproses. Silakan coba kembali.",
         }, 500);
       }
-    }
+    },
   ),
 };

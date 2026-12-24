@@ -27,30 +27,40 @@ export default {
         const password = String(body.password ?? "");
         const turnstileToken = String(body.turnstileToken ?? "");
 
-        // Validasi data pelanggan
+        // 1. Validasi data pelanggan
         if (fullName.length < 2 || fullName.length > 100) {
-          return json({ error: "Nama harus terdiri dari 2–100 karakter." }, 400);
+          return json({
+            error: "Nama harus terdiri dari 2–100 karakter.",
+          }, 400);
         }
 
         if (!/^08[0-9]{8,12}$/.test(phoneLocal)) {
-          return json({ error: "Format WhatsApp harus diawali 08." }, 400);
+          return json({
+            error: "Format WhatsApp harus diawali 08.",
+          }, 400);
         }
 
-        if (password.length < 8) {
-          return json({ error: "Password minimal 8 karakter." }, 400);
+        if (password.length < 8 || password.length > 128) {
+          return json({
+            error: "Password harus terdiri dari 8–128 karakter.",
+          }, 400);
         }
 
         if (!turnstileToken || turnstileToken.length > 2048) {
-          return json({ error: "Verifikasi keamanan wajib dilakukan." }, 400);
+          return json({
+            error: "Verifikasi keamanan wajib dilakukan.",
+          }, 400);
         }
 
-        // Verifikasi Turnstile di server
+        // 2. Verifikasi Cloudflare Turnstile
         const turnstileSecret = Deno.env.get(
           "CLOUDFLARE_TURNSTILE_SECRET"
         );
 
         if (!turnstileSecret) {
-          return json({ error: "Konfigurasi keamanan server belum tersedia." }, 500);
+          return json({
+            error: "Konfigurasi keamanan server belum tersedia.",
+          }, 500);
         }
 
         const verifyBody = new URLSearchParams({
@@ -70,7 +80,9 @@ export default {
         );
 
         if (!verifyResponse.ok) {
-          return json({ error: "Verifikasi keamanan gagal. Coba lagi." }, 502);
+          return json({
+            error: "Verifikasi keamanan gagal. Coba lagi.",
+          }, 502);
         }
 
         const verification = await verifyResponse.json();
@@ -79,44 +91,69 @@ export default {
           verification.success !== true ||
           verification.hostname !== ALLOWED_HOSTNAME
         ) {
-          return json({ error: "Verifikasi keamanan tidak valid. Silakan coba lagi." }, 403);
+          return json({
+            error: "Verifikasi keamanan tidak valid. Silakan coba lagi.",
+          }, 403);
         }
 
-        // Nomor lokal tetap disimpan sebagai 08...
-        // Identitas internal menggunakan format +62...
+        // 3. Normalisasi nomor WhatsApp
         const whatsappE164 = "+62" + phoneLocal.substring(1);
 
-        // Email internal deterministik, tidak ditampilkan kepada pelanggan
+        // 4. Periksa nomor WhatsApp yang sudah terdaftar
+        const { data: existingAccount, error: existingAccountError } =
+          await ctx.supabaseAdmin
+            .from("account_login_map")
+            .select("user_id")
+            .eq("whatsapp_e164", whatsappE164)
+            .maybeSingle();
+
+        if (existingAccountError) {
+          console.error(
+            "WMK REGISTRATION ACCOUNT LOOKUP ERROR:",
+            existingAccountError.message
+          );
+
+          return json({
+            error: "Pendaftaran gagal diperiksa. Silakan coba kembali.",
+          }, 500);
+        }
+
+        if (existingAccount) {
+          return json({
+            error: "Nomor WhatsApp sudah terdaftar. Silakan login.",
+          }, 409);
+        }
+
+        // 5. Email internal pelanggan
         const authEmail =
           `member-${phoneLocal.substring(1)}@members.wmk.invalid`;
 
-        // Buat akun Supabase Auth
+        // 6. Buat akun Supabase Auth
         const { data: authData, error: authError } =
           await ctx.supabaseAdmin.auth.admin.createUser({
             email: authEmail,
             password,
             email_confirm: true,
-           user_metadata: {
-  full_name: fullName,
-  phone_local: phoneLocal,
-},
+            user_metadata: {
+              full_name: fullName,
+              phone_local: phoneLocal,
+            },
           });
 
         if (authError || !authData.user) {
-  console.error("WMK CREATE USER ERROR:", {
-    message: authError?.message,
-    status: authError?.status,
-    code: authError?.code,
-  });
+          console.error(
+            "WMK CREATE USER ERROR:",
+            authError?.message
+          );
 
-  return json({
-    error: "Pendaftaran tidak dapat diproses. Periksa data atau hubungi admin WMK.",
-  }, 400);
-}
+          return json({
+            error: "Pendaftaran tidak dapat diproses. Periksa data atau hubungi admin WMK.",
+          }, 400);
+        }
 
         createdUserId = authData.user.id;
 
-        // Simpan profil pelanggan
+        // 7. Simpan profil pelanggan
         const { error: profileError } = await ctx.supabaseAdmin
           .from("profiles")
           .insert({
@@ -127,7 +164,7 @@ export default {
 
         if (profileError) throw profileError;
 
-        // Simpan pemetaan nomor WhatsApp ke identitas internal
+        // 8. Simpan pemetaan nomor WhatsApp
         const { error: mapError } = await ctx.supabaseAdmin
           .from("account_login_map")
           .insert({
@@ -138,7 +175,7 @@ export default {
 
         if (mapError) throw mapError;
 
-        // Buat membership dan nomor member otomatis
+        // 9. Buat membership
         const { error: membershipError } = await ctx.supabaseAdmin
           .from("memberships")
           .insert({
@@ -147,7 +184,7 @@ export default {
 
         if (membershipError) throw membershipError;
 
-        // Buat sesi login setelah pendaftaran berhasil
+        // 10. Buat sesi login otomatis
         const { data: loginData, error: loginError } =
           await ctx.supabase.auth.signInWithPassword({
             email: authEmail,
@@ -160,7 +197,6 @@ export default {
 
         const session = loginData.session;
 
-        // Jangan kirim email internal kepada browser
         return json({
           success: true,
           message: "Pendaftaran Membership WMK berhasil.",
@@ -174,12 +210,30 @@ export default {
         });
 
       } catch (error) {
-        // Bersihkan akun dan data terkait jika proses gagal
+        // 11. Bersihkan akun dan data terkait jika proses gagal
         if (createdUserId) {
-          await ctx.supabaseAdmin.auth.admin.deleteUser(createdUserId);
+          const { error: cleanupError } =
+            await ctx.supabaseAdmin.auth.admin.deleteUser(
+              createdUserId
+            );
+
+          if (cleanupError) {
+            console.error(
+              "WMK REGISTRATION CLEANUP ERROR:",
+              cleanupError.message
+            );
+          }
         }
 
-        console.error("WMK registration error:", error);
+        console.error("WMK REGISTRATION ERROR:", error);
+
+        const dbError = error as { code?: string };
+
+        if (dbError?.code === "23505") {
+          return json({
+            error: "Nomor WhatsApp sudah terdaftar. Silakan login.",
+          }, 409);
+        }
 
         return json({
           error: "Pendaftaran gagal diproses. Silakan coba kembali.",
