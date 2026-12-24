@@ -1358,6 +1358,28 @@ footer p {
         <span id="total">Rp0</span>
       </div>
 
+
+<!-- KUOTA CATERING MEMBERSHIP -->
+<div id="membership-catering-box" class="voucher-checkout" hidden>
+  <h3 style="margin-bottom:10px;color:var(--maroon);">
+    🍱 Gunakan Kuota Catering Membership
+  </h3>
+
+  <p style="font-size:12px;color:var(--gray);line-height:1.6;margin-bottom:12px;">
+    Pilih kategori paket yang ingin digunakan untuk pesanan ini.
+    Setiap kategori yang dipilih akan menggunakan satu kuota
+    setelah pesanan berstatus Selesai.
+  </p>
+
+  <div id="membership-catering-options">
+    Memuat saldo kuota...
+  </div>
+
+  <p id="membership-catering-message"
+     style="font-size:12px;margin-top:10px;color:var(--gray);">
+  </p>
+</div>
+
       <h3 class="form-title">Data Pemesanan</h3>
 
       <div class="form-grid">
@@ -2405,6 +2427,125 @@ p_delivery_time: orderType === "Delivery" ? deliveryTime : null
 const SUPABASE_URL = "https://yzpjvhwnqcjomphrlryw.supabase.co";
 const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
 
+
+/* =====================================
+   MEMBERSHIP CATERING
+===================================== */
+
+// Menggunakan sesi Supabase yang sama dengan membership.html
+const wmkClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// Menyimpan kategori kuota yang dipilih pelanggan
+let selectedCateringPackageIds = [];
+
+async function loadMemberCateringBalances() {
+  const box = document.getElementById("membership-catering-box");
+  const optionsContainer = document.getElementById("membership-catering-options");
+  const message = document.getElementById("membership-catering-message");
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await wmkClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const session = sessionData?.session;
+
+    // Guest tidak perlu menggunakan kuota membership
+    if (!session?.user) {
+      box.hidden = true;
+      selectedCateringPackageIds = [];
+      return;
+    }
+
+    box.hidden = false;
+    optionsContainer.textContent = "Memuat saldo kuota catering...";
+
+    const { data: balances, error } = await wmkClient
+      .from("wmk_catering_balances")
+      .select(`
+        id,
+        package_id,
+        total_purchased,
+        remaining_quota,
+        catering_packages (
+          name
+        )
+      `)
+      .gt("remaining_quota", 0)
+      .order("package_id", { ascending: true });
+
+    if (error) throw error;
+
+    selectedCateringPackageIds = [];
+    optionsContainer.innerHTML = "";
+
+    if (!balances || balances.length === 0) {
+      optionsContainer.textContent =
+        "Belum ada kuota catering yang tersedia. Silakan membeli paket melalui halaman Membership.";
+      message.textContent = "";
+      return;
+    }
+
+    balances.forEach(balance => {
+      const packageName =
+        balance.catering_packages?.name || "Paket Catering";
+
+      const label = document.createElement("label");
+      label.style.display = "flex";
+      label.style.alignItems = "center";
+      label.style.gap = "10px";
+      label.style.padding = "11px";
+      label.style.marginBottom = "8px";
+      label.style.border = "1px solid var(--border)";
+      label.style.borderRadius = "8px";
+      label.style.cursor = "pointer";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = String(balance.package_id);
+      checkbox.style.width = "17px";
+      checkbox.style.height = "17px";
+
+      const detail = document.createElement("span");
+      detail.style.fontSize = "13px";
+      detail.textContent =
+        `${packageName} — Sisa ${balance.remaining_quota} dari ${balance.total_purchased} kuota`;
+
+      checkbox.addEventListener("change", () => {
+        const packageId = Number(checkbox.value);
+
+        if (checkbox.checked) {
+          if (!selectedCateringPackageIds.includes(packageId)) {
+            selectedCateringPackageIds.push(packageId);
+          }
+        } else {
+          selectedCateringPackageIds =
+            selectedCateringPackageIds.filter(id => id !== packageId);
+        }
+      });
+
+      label.append(checkbox, detail);
+      optionsContainer.appendChild(label);
+    });
+
+    message.textContent =
+      "Tidak wajib memilih kuota. Jika tidak dipilih, pesanan menggunakan pembayaran reguler.";
+
+  } catch (error) {
+    console.error("Gagal memuat kuota catering:", error);
+
+    box.hidden = false;
+    optionsContainer.textContent =
+      "Saldo kuota belum berhasil dimuat. Silakan muat ulang halaman.";
+
+    message.textContent = "";
+  }
+}
+
 /* =====================================
    JADWAL DELIVERY
 ===================================== */
@@ -2718,6 +2859,7 @@ setupDeliverySchedule();
 loadMenus();
 renderCart();
 loadCatering();
+loadMemberCateringBalances();
 </script>
 
 </body>
