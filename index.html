@@ -2230,6 +2230,7 @@ async function trackOrder() {
 
 /* CHECKOUT WHATSAPP */
 
+
 async function checkout() {
   if (cart.length === 0) {
     alert("Keranjang masih kosong. Silakan pilih menu terlebih dahulu.");
@@ -2241,43 +2242,49 @@ async function checkout() {
   const orderType = document.getElementById("order-type").value;
   const payment = document.getElementById("payment").value;
   const notes = document.getElementById("notes").value.trim();
-const deliveryDate = document.getElementById("delivery-date").value;
-const deliveryTime = document.getElementById("delivery-time").value;
-  
+  const deliveryDate = document.getElementById("delivery-date").value;
+  const deliveryTime = document.getElementById("delivery-time").value;
+
   const voucherInput = document
     .getElementById("voucherCodeInput")
     .value.trim();
+
+  // Simpan pilihan kuota saat tombol checkout ditekan
+  const selectedPackageIds = [
+    ...selectedCateringPackageIds
+  ];
 
   if (!customer) {
     alert("Silakan isi nama pelanggan.");
     document.getElementById("customer").focus();
     return;
   }
+
   if (orderType === "Delivery") {
-  if (!deliveryDate || !deliveryTime) {
-    alert("Silakan pilih tanggal dan jam pengantaran.");
-    return;
+    if (!deliveryDate || !deliveryTime) {
+      alert("Silakan pilih tanggal dan jam pengantaran.");
+      return;
+    }
+
+    const selectedDate = new Date(`${deliveryDate}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const maxDate = new Date(today);
+    maxDate.setDate(maxDate.getDate() + 30);
+
+    if (selectedDate < today || selectedDate > maxDate) {
+      alert("Jadwal pengantaran hanya dapat dipilih dari hari ini hingga 30 hari ke depan.");
+      return;
+    }
   }
-
-  const selectedDate = new Date(`${deliveryDate}T00:00:00`);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + 30);
-
-  if (selectedDate < today || selectedDate > maxDate) {
-    alert("Jadwal pengantaran hanya dapat dipilih dari hari ini hingga 30 hari ke depan.");
-    return;
-  }
-}
 
   if (!/^62\d{8,13}$/.test(WHATSAPP_NUMBER)) {
     alert("Nomor WhatsApp warung belum dikonfigurasi.");
     return;
   }
 
-  // Pastikan voucher yang dimasukkan sudah diperiksa
+  // Pastikan voucher sudah diperiksa
   if (
     voucherInput &&
     (
@@ -2294,6 +2301,17 @@ const deliveryTime = document.getElementById("delivery-time").value;
 
   if (button.disabled) return;
 
+  // Jika menggunakan kuota, pastikan sesi member masih tersedia
+  if (selectedPackageIds.length > 0) {
+    const { data: sessionData, error: sessionError } =
+      await wmkClient.auth.getSession();
+
+    if (sessionError || !sessionData?.session?.user) {
+      alert("Sesi Membership tidak ditemukan. Silakan login kembali sebelum menggunakan kuota catering.");
+      return;
+    }
+  }
+
   button.disabled = true;
   button.textContent = "MENYIMPAN PESANAN...";
 
@@ -2306,26 +2324,33 @@ const deliveryTime = document.getElementById("delivery-time").value;
       price: item.price
     }));
 
+    // =====================================
+    // 1. SIMPAN PESANAN SEPERTI BIASA
+    // =====================================
+
     const response = await fetch(
       `${SUPABASE_URL}/rest/v1/rpc/create_wmk_order_with_voucher`,
       {
         method: "POST",
         headers: {
-  "Content-Type": "application/json",
-  apikey: SUPABASE_KEY,
-  Authorization: `Bearer ${(() => {
-    const sessionKey = "sb-yzpjvhwnqcjomphrlryw-auth-token";
-    const session = JSON.parse(localStorage.getItem(sessionKey) || "null");
+          "Content-Type": "application/json",
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${(() => {
+            const sessionKey = "sb-yzpjvhwnqcjomphrlryw-auth-token";
+            const session = JSON.parse(
+              localStorage.getItem(sessionKey) || "null"
+            );
 
-    const isValidSession =
-      session?.access_token &&
-      session?.expires_at &&
-      session.expires_at > Math.floor(Date.now() / 1000);
+            const isValidSession =
+              session?.access_token &&
+              session?.expires_at &&
+              session.expires_at > Math.floor(Date.now() / 1000);
 
-    return isValidSession ? session.access_token : SUPABASE_KEY;
-  })()}`
-},
-
+            return isValidSession
+              ? session.access_token
+              : SUPABASE_KEY;
+          })()}`
+        },
         body: JSON.stringify({
           p_customer_name: customer,
           p_phone: phone,
@@ -2333,11 +2358,15 @@ const deliveryTime = document.getElementById("delivery-time").value;
           p_payment_method: payment,
           p_notes: notes,
           p_items: orderItems,
-p_voucher_code: appliedVoucher
-  ? appliedVoucher.code
-  : null,
-p_delivery_date: orderType === "Delivery" ? deliveryDate : null,
-p_delivery_time: orderType === "Delivery" ? deliveryTime : null
+          p_voucher_code: appliedVoucher
+            ? appliedVoucher.code
+            : null,
+          p_delivery_date: orderType === "Delivery"
+            ? deliveryDate
+            : null,
+          p_delivery_time: orderType === "Delivery"
+            ? deliveryTime
+            : null
         })
       }
     );
@@ -2352,6 +2381,38 @@ p_delivery_time: orderType === "Delivery" ? deliveryTime : null
     const subtotal = Number(orderResult.subtotal);
     const discount = Number(orderResult.discount_amount);
     const total = Number(orderResult.total);
+
+    // =====================================
+    // 2. HUBUNGKAN PILIHAN KUOTA
+    // =====================================
+
+    let cateringAttachError = null;
+
+    if (selectedPackageIds.length > 0) {
+      const { data: attachData, error: attachError } =
+        await wmkClient.rpc(
+          "wmk_attach_catering_packages",
+          {
+            p_order_number: orderNumber,
+            p_package_ids: selectedPackageIds
+          }
+        );
+
+      if (attachError) {
+        cateringAttachError = attachError.message;
+        console.error(
+          "Pesanan tersimpan, tetapi pengaitan kuota gagal:",
+          attachError
+        );
+      } else if (!attachData?.success) {
+        cateringAttachError =
+          "Pengaitan kategori kuota belum berhasil dikonfirmasi.";
+      }
+    }
+
+    // =====================================
+    // 3. SIAPKAN PESAN WHATSAPP
+    // =====================================
 
     let message =
       "HALO WARUNG MASAK KULONAN!\n" +
@@ -2380,18 +2441,33 @@ p_delivery_time: orderType === "Delivery" ? deliveryTime : null
         `${orderResult.free_item_name} (GRATIS)`;
     }
 
-   message +=
-  `\n\nTOTAL PEMBAYARAN: ${rupiah(total)}` +
-  `\n\nNama: ${customer}` +
-  `\nNomor HP: ${phone || "-"}` +
-  `\nJenis pesanan: ${orderType}` +
-  (orderType === "Delivery"
-    ? `\nTanggal pengantaran: ${deliveryDate}` +
-      `\nJam pengantaran: ${deliveryTime}`
-    : "") +
-  `\nPembayaran: ${payment}` +
-  `\nCatatan: ${notes || "-"}` +
-  "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
+    message +=
+      `\n\nTOTAL PEMBAYARAN: ${rupiah(total)}`;
+
+    if (selectedPackageIds.length > 0) {
+      if (!cateringAttachError) {
+        message +=
+          "\n\nPENGGUNAAN KUOTA MEMBERSHIP: " +
+          "Kategori kuota catering telah dihubungkan dengan pesanan.";
+      } else {
+        message +=
+          "\n\nPERHATIAN: Saya memilih menggunakan kuota catering " +
+          "Membership, tetapi pengaitan kuota belum berhasil. " +
+          "Mohon admin memeriksa pesanan ini sebelum memprosesnya.";
+      }
+    }
+
+    message +=
+      `\n\nNama: ${customer}` +
+      `\nNomor HP: ${phone || "-"}` +
+      `\nJenis pesanan: ${orderType}` +
+      (orderType === "Delivery"
+        ? `\nTanggal pengantaran: ${deliveryDate}` +
+          `\nJam pengantaran: ${deliveryTime}`
+        : "") +
+      `\nPembayaran: ${payment}` +
+      `\nCatatan: ${notes || "-"}` +
+      "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
 
     const url =
       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -2400,6 +2476,16 @@ p_delivery_time: orderType === "Delivery" ? deliveryTime : null
       whatsappWindow.location.href = url;
     } else {
       window.location.href = url;
+    }
+
+    if (cateringAttachError) {
+      alert(
+        "Pesanan berhasil disimpan dengan nomor " +
+        orderNumber +
+        ", tetapi kuota catering belum berhasil dihubungkan. " +
+        "Mohon sampaikan nomor pesanan tersebut kepada admin untuk diperiksa. " +
+        "Jangan membuat pesanan ulang."
+      );
     }
 
   } catch (error) {
