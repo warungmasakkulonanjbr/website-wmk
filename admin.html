@@ -434,6 +434,83 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       </div>
     </div>
 
+    
+<!-- =====================================
+     PANEL PENGUMUMAN WMK
+===================================== -->
+
+<div class="card" id="announcement-panel">
+
+  <h3>📢 Pengumuman WMK</h3>
+  <p>Kelola informasi yang akan ditampilkan kepada seluruh pelanggan.</p>
+
+  <form id="announcementForm">
+
+    <input type="hidden" id="announcementId">
+
+    <label>Judul Pengumuman</label>
+    <input
+      type="text"
+      id="announcementTitle"
+      required
+      maxlength="150"
+      placeholder="Contoh: Promo Spesial Akhir Tahun"
+    >
+
+    <label>Kategori</label>
+    <select id="announcementCategory" required>
+      <option value="promo">Promo</option>
+      <option value="libur">Informasi Libur</option>
+      <option value="menu_habis">Menu Habis</option>
+      <option value="membership">Membership</option>
+      <option value="umum">Informasi Umum</option>
+    </select>
+
+    <label>Isi Pengumuman</label>
+    <textarea
+      id="announcementContent"
+      required
+      rows="4"
+      placeholder="Tuliskan informasi pengumuman..."
+    ></textarea>
+
+    <label>Mulai Ditampilkan</label>
+    <input type="datetime-local" id="announcementStart">
+
+    <label>Berakhir Ditampilkan</label>
+    <input type="datetime-local" id="announcementEnd">
+
+    <label>
+      <input type="checkbox" id="announcementActive" checked>
+      Aktifkan pengumuman
+    </label>
+
+    <button type="submit" id="announcementSaveButton">
+      SIMPAN PENGUMUMAN
+    </button>
+
+    <button
+      type="button"
+      class="secondary"
+      onclick="resetAnnouncementForm()"
+    >
+      BATAL / RESET
+    </button>
+
+  </form>
+
+  <hr>
+
+  <h3>Daftar Pengumuman</h3>
+
+  <div id="announcementList">
+    Memuat pengumuman...
+  </div>
+
+</div>
+
+<!-- AKHIR PANEL PENGUMUMAN WMK -->
+
     <!-- REKAP OMZET HARIAN -->
     <div class="card">
       <h3>Rekap Omzet Harian</h3>
@@ -674,6 +751,7 @@ async function checkAdmin() {
   loadOrders();
   loadMonthlyOrders();
   loadSalesChart();
+  loadAnnouncements();
 }
 
 // =====================================
@@ -2394,6 +2472,367 @@ db.auth.onAuthStateChange((event, session) => {
     showLogin();
   }
 });
+
+  
+// =============================================
+// PENGELOLAAN PENGUMUMAN WMK
+// =============================================
+
+// Mengamankan teks agar tidak dibaca sebagai HTML
+function announcementEscapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, function(char) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    }[char];
+  });
+}
+
+// Mengubah tanggal database menjadi format lokal
+function announcementFormatDate(value) {
+  if (!value) return "Tidak ditentukan";
+
+  return new Date(value).toLocaleString("id-ID", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+}
+
+// Mengubah tanggal database menjadi format datetime-local
+function announcementToLocalDateTime(value) {
+  if (!value) return "";
+
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset() * 60000;
+
+  return new Date(date.getTime() - offset)
+    .toISOString()
+    .slice(0, 16);
+}
+
+// Nama kategori untuk tampilan admin
+function announcementCategoryName(category) {
+  const categories = {
+    promo: "Promo",
+    libur: "Informasi Libur",
+    menu_habis: "Menu Habis",
+    membership: "Membership",
+    umum: "Informasi Umum"
+  };
+
+  return categories[category] || "Informasi Umum";
+}
+
+
+// =============================================
+// MEMUAT DAFTAR PENGUMUMAN
+// =============================================
+
+async function loadAnnouncements() {
+  const list = document.getElementById("announcementList");
+
+  if (!list) return;
+
+  list.innerHTML = "Memuat pengumuman...";
+
+  try {
+    const { data, error } = await db
+      .from("wmk_announcements")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      list.innerHTML = "<p>Belum ada pengumuman.</p>";
+      return;
+    }
+
+    list.innerHTML = data.map(item => `
+      <div style="
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 12px;
+      ">
+
+        <h4>${announcementEscapeHtml(item.title)}</h4>
+
+        <p>
+          <strong>Kategori:</strong>
+          ${announcementEscapeHtml(
+            announcementCategoryName(item.category)
+          )}
+        </p>
+
+        <p style="white-space: pre-wrap;">${announcementEscapeHtml(item.content)}</p>
+
+        <p>
+          <strong>Status:</strong>
+          ${item.is_active ? "Aktif" : "Nonaktif"}
+        </p>
+
+        <p>
+          <strong>Mulai:</strong>
+          ${announcementFormatDate(item.starts_at)}
+        </p>
+
+        <p>
+          <strong>Berakhir:</strong>
+          ${announcementFormatDate(item.ends_at)}
+        </p>
+
+        <button
+          type="button"
+          onclick="editAnnouncement('${item.id}')"
+        >
+          EDIT
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleAnnouncement('${item.id}', ${!item.is_active})"
+        >
+          ${item.is_active ? "NONAKTIFKAN" : "AKTIFKAN"}
+        </button>
+
+        <button
+          type="button"
+          onclick="deleteAnnouncement('${item.id}')"
+          style="background:#dc3545;"
+        >
+          HAPUS
+        </button>
+
+      </div>
+    `).join("");
+
+  } catch (error) {
+    console.error("Gagal memuat pengumuman:", error);
+    list.innerHTML = "<p>Gagal memuat pengumuman. Silakan muat ulang.</p>";
+  }
+}
+
+
+// =============================================
+// RESET FORM PENGUMUMAN
+// =============================================
+
+function resetAnnouncementForm() {
+  const form = document.getElementById("announcementForm");
+
+  form.reset();
+
+  document.getElementById("announcementId").value = "";
+  document.getElementById("announcementActive").checked = true;
+  document.getElementById("announcementSaveButton").textContent =
+    "SIMPAN PENGUMUMAN";
+}
+
+
+// =============================================
+// SIMPAN DAN EDIT PENGUMUMAN
+// =============================================
+
+document.getElementById("announcementForm").addEventListener(
+  "submit",
+  async function(event) {
+
+    event.preventDefault();
+
+    const id = document.getElementById("announcementId").value;
+    const title = document.getElementById("announcementTitle").value.trim();
+    const category = document.getElementById("announcementCategory").value;
+    const content = document.getElementById("announcementContent").value.trim();
+    const startValue = document.getElementById("announcementStart").value;
+    const endValue = document.getElementById("announcementEnd").value;
+    const isActive = document.getElementById("announcementActive").checked;
+
+    if (!title || !content) {
+      alert("Judul dan isi pengumuman wajib diisi.");
+      return;
+    }
+
+    if (startValue && endValue &&
+        new Date(endValue) < new Date(startValue)) {
+      alert("Tanggal berakhir tidak boleh sebelum tanggal mulai.");
+      return;
+    }
+
+    const payload = {
+      title: title,
+      category: category,
+      content: content,
+      audience: "all",
+      is_active: isActive,
+      starts_at: startValue
+        ? new Date(startValue).toISOString()
+        : null,
+      ends_at: endValue
+        ? new Date(endValue).toISOString()
+        : null,
+      updated_at: new Date().toISOString()
+    };
+
+    const saveButton = document.getElementById(
+      "announcementSaveButton"
+    );
+
+    saveButton.disabled = true;
+    saveButton.textContent = "MENYIMPAN...";
+
+    try {
+      let result;
+
+      if (id) {
+        result = await db
+          .from("wmk_announcements")
+          .update(payload)
+          .eq("id", id);
+      } else {
+        result = await db
+          .from("wmk_announcements")
+          .insert(payload);
+      }
+
+      if (result.error) throw result.error;
+
+      alert(
+        id
+          ? "Pengumuman berhasil diperbarui."
+          : "Pengumuman berhasil disimpan."
+      );
+
+      resetAnnouncementForm();
+      await loadAnnouncements();
+
+    } catch (error) {
+      console.error("Gagal menyimpan pengumuman:", error);
+      alert("Gagal menyimpan pengumuman: " + error.message);
+
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = id
+        ? "PERBARUI PENGUMUMAN"
+        : "SIMPAN PENGUMUMAN";
+    }
+  }
+);
+
+
+// =============================================
+// EDIT PENGUMUMAN
+// =============================================
+
+async function editAnnouncement(id) {
+  try {
+    const { data, error } = await db
+      .from("wmk_announcements")
+      .select("*")
+      .eq("id", id)
+      .single();
+
+    if (error) throw error;
+
+    document.getElementById("announcementId").value = data.id;
+    document.getElementById("announcementTitle").value = data.title;
+    document.getElementById("announcementCategory").value = data.category;
+    document.getElementById("announcementContent").value = data.content;
+    document.getElementById("announcementStart").value =
+      announcementToLocalDateTime(data.starts_at);
+    document.getElementById("announcementEnd").value =
+      announcementToLocalDateTime(data.ends_at);
+    document.getElementById("announcementActive").checked =
+      data.is_active;
+
+    document.getElementById("announcementSaveButton").textContent =
+      "PERBARUI PENGUMUMAN";
+
+    document.getElementById("announcement-panel").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+  } catch (error) {
+    console.error("Gagal mengambil pengumuman:", error);
+    alert("Gagal membuka pengumuman: " + error.message);
+  }
+}
+
+
+// =============================================
+// AKTIFKAN / NONAKTIFKAN PENGUMUMAN
+// =============================================
+
+async function toggleAnnouncement(id, newStatus) {
+  const confirmation = confirm(
+    newStatus
+      ? "Aktifkan pengumuman ini?"
+      : "Nonaktifkan pengumuman ini?"
+  );
+
+  if (!confirmation) return;
+
+  try {
+    const { error } = await db
+      .from("wmk_announcements")
+      .update({
+        is_active: newStatus,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", id);
+
+    if (error) throw error;
+
+    alert("Status pengumuman berhasil diperbarui.");
+
+    await loadAnnouncements();
+
+  } catch (error) {
+    console.error("Gagal mengubah status:", error);
+    alert("Gagal mengubah status: " + error.message);
+  }
+}
+
+
+// =============================================
+// HAPUS PENGUMUMAN
+// =============================================
+
+async function deleteAnnouncement(id) {
+  const confirmation = confirm(
+    "Apakah kakak yakin ingin menghapus pengumuman ini?"
+  );
+
+  if (!confirmation) return;
+
+  try {
+    const { error } = await db
+      .from("wmk_announcements")
+      .delete()
+      .eq("id", id);
+
+    if (error) throw error;
+
+    alert("Pengumuman berhasil dihapus.");
+
+    await loadAnnouncements();
+
+  } catch (error) {
+    console.error("Gagal menghapus pengumuman:", error);
+    alert("Gagal menghapus pengumuman: " + error.message);
+  }
+}
+
+// =============================================
+// AKHIR PENGELOLAAN PENGUMUMAN WMK
+// =============================================
 
 checkAdmin();
 </script>
