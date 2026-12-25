@@ -2368,6 +2368,7 @@ function renderCart() {
   document.getElementById("cart-count").textContent = count;
 
   container.innerHTML = "";
+  updateMembershipCateringOptions();
 
   if (cart.length === 0) {
     container.innerHTML = `
@@ -2604,10 +2605,15 @@ async function checkout() {
     .getElementById("voucherCodeInput")
     .value.trim();
 
-  // Simpan pilihan kuota saat tombol checkout ditekan
-  const selectedPackageIds = [
-    ...selectedCateringPackageIds
-  ];
+  // Ambil hanya kuota yang cocok dengan paket di keranjang
+const selectedPackageIds =
+  selectedCateringPackageIds.filter(packageId =>
+    cart.some(item =>
+      String(item.id).startsWith(`catering-${packageId}-`)
+    )
+  );
+
+selectedCateringPackageIds = [...selectedPackageIds];
 
   if (!customer) {
     alert("Silakan isi nama pelanggan.");
@@ -2941,7 +2947,179 @@ const wmkClient = window.supabase.createClient(
 // Menyimpan kategori kuota yang dipilih pelanggan
 let selectedCateringPackageIds = [];
 
+
+let memberCateringBalances = [];
+
 async function loadMemberCateringBalances() {
+  const box = document.getElementById("membership-catering-box");
+  const optionsContainer = document.getElementById("membership-catering-options");
+  const message = document.getElementById("membership-catering-message");
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await wmkClient.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    const session = sessionData?.session;
+
+    if (!session?.user) {
+      box.hidden = true;
+      selectedCateringPackageIds = [];
+      memberCateringBalances = [];
+      return;
+    }
+
+    box.hidden = false;
+    optionsContainer.textContent = "Memuat saldo kuota catering...";
+
+    const { data: balances, error } = await wmkClient
+      .from("wmk_catering_balances")
+      .select(`
+        id,
+        package_id,
+        total_purchased,
+        remaining_quota,
+        catering_packages (
+          name
+        )
+      `)
+      .gt("remaining_quota", 0)
+      .order("package_id", { ascending: true });
+
+    if (error) throw error;
+
+    memberCateringBalances = balances || [];
+    selectedCateringPackageIds = [];
+    optionsContainer.innerHTML = "";
+
+    if (memberCateringBalances.length === 0) {
+      optionsContainer.textContent =
+        "Belum ada kuota catering yang tersedia. Silakan membeli paket melalui halaman Membership.";
+      message.textContent = "";
+      return;
+    }
+
+    memberCateringBalances.forEach(balance => {
+      const packageName =
+        balance.catering_packages?.name || "Paket Catering";
+
+      const label = document.createElement("label");
+      label.style.display = "flex";
+      label.style.alignItems = "center";
+      label.style.gap = "10px";
+      label.style.padding = "11px";
+      label.style.marginBottom = "8px";
+      label.style.border = "1px solid var(--border)";
+      label.style.borderRadius = "8px";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.value = String(balance.package_id);
+      checkbox.dataset.packageId = String(balance.package_id);
+      checkbox.style.width = "17px";
+      checkbox.style.height = "17px";
+
+      const detail = document.createElement("span");
+      detail.style.fontSize = "13px";
+      detail.textContent =
+        `${packageName} — Sisa ${balance.remaining_quota} dari ${balance.total_purchased} kuota`;
+
+      checkbox.addEventListener("change", () => {
+        const packageId = Number(checkbox.value);
+
+        if (checkbox.checked) {
+          if (!selectedCateringPackageIds.includes(packageId)) {
+            selectedCateringPackageIds.push(packageId);
+          }
+        } else {
+          selectedCateringPackageIds =
+            selectedCateringPackageIds.filter(id => id !== packageId);
+        }
+      });
+
+      label.append(checkbox, detail);
+      optionsContainer.appendChild(label);
+    });
+
+    updateMembershipCateringOptions();
+
+  } catch (error) {
+    console.error("Gagal memuat kuota catering:", error);
+
+    memberCateringBalances = [];
+    selectedCateringPackageIds = [];
+
+    box.hidden = false;
+    optionsContainer.textContent =
+      "Saldo kuota belum berhasil dimuat. Silakan muat ulang halaman.";
+
+    message.textContent = "";
+  }
+}
+
+
+// =====================================
+// VALIDASI KUOTA BERDASARKAN KERANJANG
+// =====================================
+
+function updateMembershipCateringOptions() {
+  const optionsContainer =
+    document.getElementById("membership-catering-options");
+
+  const message =
+    document.getElementById("membership-catering-message");
+
+  if (!optionsContainer) return;
+
+  const checkboxes = optionsContainer.querySelectorAll(
+    'input[type="checkbox"][data-package-id]'
+  );
+
+  let hasMatchingPackage = false;
+
+  checkboxes.forEach(checkbox => {
+    const packageId = Number(checkbox.dataset.packageId);
+
+    // Cocokkan ID paket dengan ID item catering di keranjang
+    const packageExistsInCart = cart.some(item =>
+      String(item.id).startsWith(`catering-${packageId}-`)
+    );
+
+    checkbox.disabled = !packageExistsInCart;
+
+    const label = checkbox.closest("label");
+
+    if (label) {
+      label.style.opacity = packageExistsInCart ? "1" : "0.45";
+      label.style.cursor = packageExistsInCart ? "pointer" : "not-allowed";
+    }
+
+    // Batalkan pilihan jika paket sudah tidak ada di keranjang
+    if (!packageExistsInCart && checkbox.checked) {
+      checkbox.checked = false;
+    }
+
+    if (packageExistsInCart) {
+      hasMatchingPackage = true;
+    }
+  });
+
+  // Hapus pilihan kuota yang sudah tidak cocok
+  selectedCateringPackageIds =
+    selectedCateringPackageIds.filter(packageId =>
+      cart.some(item =>
+        String(item.id).startsWith(`catering-${packageId}-`)
+      )
+    );
+
+  if (message && memberCateringBalances.length > 0) {
+    message.textContent = hasMatchingPackage
+      ? "Kuota hanya dapat digunakan untuk paket catering yang sesuai dengan isi keranjang."
+      : "Tambahkan paket catering yang sesuai ke keranjang untuk mengaktifkan pilihan kuota.";
+  }
+}
+ {
   const box = document.getElementById("membership-catering-box");
   const optionsContainer = document.getElementById("membership-catering-options");
   const message = document.getElementById("membership-catering-message");
