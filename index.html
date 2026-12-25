@@ -2517,26 +2517,6 @@ if (isRewardItem) {
     container.appendChild(discountRow);
   }
 
-  // Tampilkan informasi produk gratis
-  if (
-  appliedVoucher?.discount_type === "free_item" ||
-  (appliedVoucher?.discount_type === "reward" &&
-   appliedVoucher?.free_item_name)
-) {
-    const freeRow = document.createElement("div");
-    freeRow.className = "cart-item";
-
-    const label = document.createElement("strong");
-    label.textContent = "🎁 Gratis Voucher";
-
-    const value = document.createElement("strong");
-    value.style.color = "#16803c";
-    value.textContent =
-      `${appliedVoucher.free_item_quantity} × ${appliedVoucher.free_item_name}`;
-
-    freeRow.append(label, value);
-    container.appendChild(freeRow);
-  }
     if (
     appliedVoucher?.reward_type === "lauk_hemat_1" ||
     appliedVoucher?.reward_type === "lauk_hemat_7"
