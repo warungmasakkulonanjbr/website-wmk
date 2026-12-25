@@ -1317,29 +1317,6 @@ document.querySelectorAll(".review-order-button").forEach(button => {
   });
 });
 
-    if (!orders.length) {
-      showEmpty("orderList", "Belum ada riwayat pesanan.");
-    } else {
-      document.getElementById("orderList").innerHTML = orders.map(item => `
-        <div class="data-item">
-          <div>
-            <strong>${escapeHTML(item.order_number || ("Pesanan #" + item.id))}</strong>
-            <small>
-              ${formatDate(item.created_at)}<br>
-              ${escapeHTML(item.order_type || "-")} •
-              ${escapeHTML(item.payment_method || "-")}<br>
-              ${item.delivery_date ? "Jadwal: " + escapeHTML(item.delivery_date) : ""}
-              ${item.delivery_time ? " " + escapeHTML(item.delivery_time) : ""}
-            </small>
-          </div>
-          <div class="data-value">
-            ${formatCurrency(item.total)}
-            <small>${escapeHTML(item.status || "-")}</small>
-          </div>
-        </div>
-      `).join("");
-    }
-
     // Riwayat poin
     if (!pointHistory.length) {
       showEmpty("pointsHistory", "Belum ada riwayat poin.");
