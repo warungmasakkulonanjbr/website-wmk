@@ -557,31 +557,69 @@
       </div>
 
       <div class="section">
-        <h3>🎁 Hadiah Membership</h3>
-        <p class="note">
-          Kumpulkan poin dan tukarkan dengan hadiah menarik dari WMK.
-          Fitur penukaran akan segera tersedia.
-        </p>
-        <div class="reward-grid">
-          <div class="reward">
-            <strong>🧋 Es Teh Gratis</strong>
-            <small>10 poin</small>
-          </div>
-          <div class="reward">
-            <strong>🍘 Snack / Camilan</strong>
-            <small>20 poin</small>
-          </div>
-          <div class="reward">
-            <strong>🍗 Lauk Hemat</strong>
-            <small>30 poin</small>
-          </div>
-          <div class="reward">
-            <strong>🍱 Catering Lauk Hemat</strong>
-            <small>50 poin • 7 kali pengiriman</small>
-          </div>
-        </div>
-      </div>
+       <h3>🎁 Hadiah Membership</h3>
+<p class="note">
+  Tukarkan poin Membership dengan hadiah menarik dari Warung Masak Kulonan.
+  Setiap voucher berlaku selama 30 hari sejak penukaran.
+</p>
 
+<div class="reward-grid">
+
+  <!-- REWARD 10 POIN -->
+  <div class="reward">
+    <strong>🧋 Es Teh Gratis</strong>
+    <small>10 poin</small>
+    <button type="button"
+      class="redeem-reward-button"
+      data-reward-type="es_teh">
+      Tukarkan 10 Poin
+    </button>
+  </div>
+
+  <!-- REWARD 20 POIN -->
+  <div class="reward">
+    <strong>🍘 Snack / Camilan Gratis</strong>
+    <small>20 poin</small>
+
+    <select id="rewardSnackChoice">
+      <option value="">Pilih camilan</option>
+      <option value="19">Ketela Kres</option>
+      <option value="15">Martabak Tahu (1 pcs)</option>
+      <option value="16">Pisang Coklat</option>
+      <option value="17">Pisang Goreng (1 pcs)</option>
+      <option value="18">Tahu Kress</option>
+    </select>
+
+    <button type="button"
+      class="redeem-reward-button"
+      data-reward-type="snack">
+      Tukarkan 20 Poin
+    </button>
+  </div>
+
+  <!-- REWARD 30 POIN -->
+  <div class="reward">
+    <strong>🍗 Catering Lauk Hemat</strong>
+    <small>30 poin • 1 kali pengiriman</small>
+    <button type="button"
+      class="redeem-reward-button"
+      data-reward-type="lauk_hemat_1">
+      Tukarkan 30 Poin
+    </button>
+  </div>
+
+  <!-- REWARD 50 POIN -->
+  <div class="reward">
+    <strong>🍱 Catering Lauk Hemat</strong>
+    <small>50 poin • 7 kali pengiriman</small>
+    <button type="button"
+      class="redeem-reward-button"
+      data-reward-type="lauk_hemat_7">
+      Tukarkan 50 Poin
+    </button>
+  </div>
+
+</div>
       
 <div class="section">
   <h3>🎟️ Voucher Reward Saya</h3>
@@ -1120,7 +1158,164 @@ if (rewardVoucherError) throw rewardVoucherError;
     }
   }
 
+// =====================================
+// MENAMPILKAN VOUCHER REWARD MEMBER
+// =====================================
+function renderRewardVouchers(vouchers) {
+  const container = document.getElementById("rewardVoucherList");
 
+  if (!container) return;
+
+  if (!vouchers || !vouchers.length) {
+    showEmpty("rewardVoucherList", "Belum ada voucher reward.");
+    return;
+  }
+
+  const rewardNames = {
+    es_teh: "Es Teh Gratis",
+    snack: "Snack / Camilan Gratis",
+    lauk_hemat_1: "Catering Lauk Hemat (1 kali)",
+    lauk_hemat_7: "Catering Lauk Hemat (7 kali)"
+  };
+
+  const statusNames = {
+    active: "Aktif",
+    used: "Sudah digunakan",
+    expired: "Kedaluwarsa",
+    cancelled: "Dibatalkan"
+  };
+
+  container.innerHTML = vouchers.map(voucher => {
+    const isExpired =
+      new Date(voucher.expires_at).getTime() <= Date.now();
+
+    const status = isExpired && voucher.status === "active"
+      ? "expired"
+      : voucher.status;
+
+    const remainingQuota = Math.max(
+      0,
+      Number(voucher.catering_quota || 0) -
+      Number(voucher.used_quota || 0)
+    );
+
+    const statusColor =
+      status === "active" ? "#15803d" :
+      status === "expired" ? "#b91c1c" :
+      "#64748b";
+
+    return `
+      <div class="data-item">
+        <div>
+          <strong>${escapeHTML(rewardNames[voucher.reward_type] || voucher.reward_type)}</strong>
+
+          <small>
+            Kode: <strong>${escapeHTML(voucher.code)}</strong><br>
+            Poin ditukar: ${Number(voucher.points_spent || 0)} poin<br>
+            Berlaku sampai: ${formatDate(voucher.expires_at)}
+            ${
+              Number(voucher.catering_quota || 0) > 0
+                ? `<br>Kuota tersisa: ${remainingQuota} dari ${Number(voucher.catering_quota)} kali`
+                : ""
+            }
+          </small>
+
+          <small style="color:${statusColor}; font-weight:600;">
+            ${escapeHTML(statusNames[status] || status)}
+          </small>
+        </div>
+
+        <div class="data-value">
+          ${
+            status === "active"
+              ? `<button type="button"
+                   class="copy-reward-code"
+                   data-code="${escapeHTML(voucher.code)}">
+                   Salin Kode
+                 </button>`
+              : "-"
+          }
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  container.querySelectorAll(".copy-reward-code").forEach(button => {
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.code);
+        button.textContent = "Tersalin!";
+      } catch (error) {
+        alert("Gagal menyalin kode. Silakan salin secara manual.");
+      }
+    });
+  });
+}
+
+  // =====================================
+// PENUKARAN POIN MENJADI VOUCHER REWARD
+// =====================================
+function setupRewardRedemption() {
+  document.querySelectorAll(".redeem-reward-button").forEach(button => {
+
+    button.onclick = async () => {
+      const rewardType = button.dataset.rewardType;
+      let snackMenuId = null;
+
+      // Validasi pilihan snack
+      if (rewardType === "snack") {
+        const snackChoice = document.getElementById("rewardSnackChoice");
+
+        snackMenuId = Number(snackChoice?.value || 0);
+
+        if (!snackMenuId) {
+          alert("Silakan pilih camilan terlebih dahulu.");
+          return;
+        }
+      }
+
+      const originalText = button.textContent;
+
+      button.disabled = true;
+      button.textContent = "Memproses...";
+
+      try {
+        const { data, error } = await db.rpc(
+          "redeem_wmk_reward",
+          {
+            p_reward_type: rewardType,
+            p_snack_menu_id: snackMenuId
+          }
+        );
+
+        if (error) throw error;
+
+        if (!data || data.success !== true) {
+          throw new Error(data?.message || "Penukaran gagal.");
+        }
+
+        alert(
+          "Penukaran berhasil!\n\n" +
+          "Kode voucher: " + data.voucher_code + "\n" +
+          "Poin digunakan: " + data.points_spent + "\n" +
+          "Sisa poin: " + data.remaining_points + "\n\n" +
+          "Voucher berlaku selama 30 hari."
+        );
+
+        await loadDashboard();
+
+      } catch (error) {
+        console.error("Reward redemption error:", error);
+        alert("Penukaran gagal: " + (error.message || "Terjadi kesalahan."));
+      } finally {
+        button.disabled = false;
+        button.textContent = originalText;
+      }
+    };
+
+  });
+}
+  
   // =====================================
   // MENAMPILKAN DATA DASHBOARD
   // =====================================
@@ -1145,6 +1340,8 @@ if (rewardVoucherError) throw rewardVoucherError;
     );
 
     const points = Number(membership?.points || 0);
+    renderRewardVouchers(rewardVouchers || []);
+    setupRewardRedemption();
 
     document.getElementById("memberName").textContent = member.full_name || "Member WMK";
     document.getElementById("memberNumber").textContent =
