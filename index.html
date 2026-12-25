@@ -1566,9 +1566,34 @@ footer p {
     <div class="categories" id="categories"></div>
     <div class="menu-grid" id="menu-list">
       <div class="empty-menu">Memuat menu...</div>
+        </div>
+  </div>
+</section>
+
+<!-- REVIEW PELANGGAN WMK -->
+<section class="menu-section" id="review-pelanggan">
+  <div class="container">
+    <div class="section-heading">
+      <span class="eyebrow">TESTIMONI PELANGGAN</span>
+      <h2>Apa Kata Mereka?</h2>
+      <p>
+        Pengalaman pelanggan menikmati masakan rumahan
+        Warung Masak Kulonan.
+      </p>
+    </div>
+
+    <div
+      id="wmkPublicReviewList"
+      class="menu-grid"
+      style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));"
+    >
+      <div class="empty-menu">
+        Memuat review pelanggan...
+      </div>
     </div>
   </div>
 </section>
+<!-- AKHIR REVIEW PELANGGAN WMK -->
 
 <!-- CATERING PACKAGES -->
 <section class="menu-section" id="catering">
@@ -3435,6 +3460,76 @@ async function loadWmkMenuRecommendations() {
       '<p>Rekomendasi menu belum berhasil dimuat.</p>';
   }
 }
+
+  
+/* =====================================
+   REVIEW PELANGGAN WMK
+===================================== */
+
+async function loadWmkPublicReviews() {
+  const container = document.getElementById("wmkPublicReviewList");
+
+  if (!container) {
+    console.warn("Elemen review pelanggan belum ditemukan.");
+    return;
+  }
+
+  container.textContent = "Memuat review pelanggan...";
+
+  try {
+    const { data, error } = await wmkClient.rpc(
+      "get_wmk_public_reviews"
+    );
+
+    if (error) throw error;
+
+    container.replaceChildren();
+
+    if (!data || data.length === 0) {
+      container.textContent =
+        "Belum ada review pelanggan yang dipublikasikan.";
+      return;
+    }
+
+    data.forEach(review => {
+      const card = document.createElement("article");
+      card.className = "recommendation-card";
+
+      const info = document.createElement("div");
+      info.className = "recommendation-card-info";
+
+      const name = document.createElement("h4");
+      name.textContent = review.display_name || "Pelanggan WMK";
+
+      const stars = document.createElement("p");
+      stars.textContent =
+        "⭐".repeat(Number(review.rating)) +
+        "☆".repeat(5 - Number(review.rating));
+
+      const comment = document.createElement("p");
+      comment.textContent = review.review_text || "Terima kasih atas penilaiannya.";
+
+      const date = document.createElement("small");
+      date.textContent = review.created_at
+        ? new Date(review.created_at).toLocaleDateString("id-ID", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+          })
+        : "";
+
+      info.append(name, stars, comment, date);
+      card.appendChild(info);
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("Gagal memuat review pelanggan:", error);
+
+    container.textContent =
+      "Review pelanggan belum berhasil dimuat.";
+  }
+}
   
 /* =====================================
    PENGUMUMAN WMK - HALAMAN PELANGGAN
@@ -3574,6 +3669,7 @@ renderCart();
 loadCatering();
 loadMemberCateringBalances();
 loadWmkMenuRecommendations();
+loadWmkPublicReviews();
 </script>
 
 </body>
