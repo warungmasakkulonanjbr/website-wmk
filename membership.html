@@ -487,13 +487,61 @@
   </div>
 </div>
 
-      <div class="section">
-        <h3>🧾 Riwayat Pesanan</h3>
-        <div id="orderList" class="data-list">
-          <div class="empty">Memuat riwayat pesanan...</div>
-        </div>
+    <div class="section">
+  <h3>🧾 Riwayat Pesanan</h3>
+
+  <div id="orderList" class="data-list">
+    <div class="empty">Memuat riwayat pesanan...</div>
+  </div>
+
+  <!-- FORM REVIEW PESANAN -->
+  <div id="reviewFormArea" style="display:none; margin-top:20px;">
+    <div class="data-item" style="display:block;">
+      <h3 style="margin-top:0;">⭐ Berikan Review Pesanan</h3>
+
+      <p id="reviewOrderLabel"></p>
+
+      <div style="margin:15px 0;">
+        <label for="reviewRating">Rating pesanan</label>
+        <select id="reviewRating">
+          <option value="5">⭐⭐⭐⭐⭐ (5 Bintang)</option>
+          <option value="4">⭐⭐⭐⭐ (4 Bintang)</option>
+          <option value="3">⭐⭐⭐ (3 Bintang)</option>
+          <option value="2">⭐⭐ (2 Bintang)</option>
+          <option value="1">⭐ (1 Bintang)</option>
+        </select>
       </div>
 
+      <div style="margin:15px 0;">
+        <label for="reviewText">Ceritakan pengalaman Anda</label>
+        <textarea
+          id="reviewText"
+          maxlength="1000"
+          rows="4"
+          placeholder="Tuliskan pengalaman Anda menikmati menu WMK..."
+          style="width:100%;"
+        ></textarea>
+      </div>
+
+      <p style="font-size:12px; color:#bd7835;">
+        🎁 Khusus rating 5 bintang mendapatkan bonus 1 poin Membership.
+        Silakan berikan penilaian yang jujur.
+      </p>
+
+      <button type="button" id="submitReviewButton">
+        Kirim Review
+      </button>
+
+      <button type="button" id="cancelReviewButton">
+        Batal
+      </button>
+
+      <p id="reviewMessage"></p>
+    </div>
+  </div>
+  <!-- AKHIR FORM REVIEW -->
+
+</div>
       <div class="section">
         <h3>⭐ Riwayat Poin</h3>
         <div id="pointsHistory" class="data-list">
@@ -1005,6 +1053,14 @@ console.log("Nomor akun login:", user.phone);
 
       if (orderError) throw orderError;
 
+      // Ambil review milik member
+const { data: reviews, error: reviewError } = await db
+  .from("wmk_reviews")
+  .select("id, order_id, rating, review_text, status, created_at")
+  .eq("user_id", user.id);
+
+if (reviewError) throw reviewError;
+      
       // Ambil riwayat poin
       const { data: pointHistory, error: pointError } = await db
         .from("wmk_points_ledger")
@@ -1025,16 +1081,17 @@ console.log("Nomor akun login:", user.phone);
 
       if (cateringHistoryError) throw cateringHistoryError;
 
-      renderDashboard({
-        member,
-        membership,
-        purchases: purchases || [],
-        balances: balances || [],
-        packages: packages || [],
-        orders: orders || [],
-        pointHistory: pointHistory || [],
-        cateringHistory: cateringHistory || []
-      });
+     renderDashboard({
+  member,
+  membership,
+  purchases: purchases || [],
+  balances: balances || [],
+  packages: packages || [],
+  orders: orders || [],
+  reviews: reviews || [],
+  pointHistory: pointHistory || [],
+  cateringHistory: cateringHistory || []
+});
 
       document.getElementById("dashboardLoading").style.display = "none";
       document.getElementById("dashboardContent").style.display = "block";
@@ -1056,15 +1113,16 @@ console.log("Nomor akun login:", user.phone);
   function renderDashboard(data) {
 
     const {
-      member,
-      membership,
-      purchases,
-      balances,
-      packages,
-      orders,
-      pointHistory,
-      cateringHistory
-    } = data;
+  member,
+  membership,
+  purchases,
+  balances,
+  packages,
+  orders,
+  reviews,
+  pointHistory,
+  cateringHistory
+} = data;
 
     const packageMap = new Map(
       packages.map(item => [String(item.id), item])
@@ -1171,7 +1229,93 @@ console.log("Nomor akun login:", user.phone);
         }).join("");
     }
 
-    // Riwayat pesanan
+    
+// Riwayat pesanan
+const reviewMap = new Map(
+  (reviews || []).map(item => [String(item.order_id), item])
+);
+
+if (!orders.length) {
+  showEmpty("orderList", "Belum ada riwayat pesanan.");
+} else {
+  document.getElementById("orderList").innerHTML = orders.map(item => {
+    const existingReview = reviewMap.get(String(item.id));
+    const isCompleted = item.status === "Selesai";
+
+    let reviewButton = "";
+
+    if (existingReview) {
+      const reviewStatus = {
+        pending: "Menunggu persetujuan Admin",
+        approved: "Review telah dipublikasikan",
+        hidden: "Review telah dikirim"
+      };
+
+      reviewButton = `
+        <small style="display:block; margin-top:8px; color:#bd7835;">
+          ⭐ Review ${existingReview.rating}/5
+          • ${reviewStatus[existingReview.status] || "Sudah dikirim"}
+        </small>
+      `;
+    } else if (isCompleted) {
+      reviewButton = `
+        <button
+          type="button"
+          class="review-order-button"
+          data-order-id="${Number(item.id)}"
+          data-order-number="${escapeHTML(item.order_number || ("Pesanan #" + item.id))}"
+          style="margin-top:8px;"
+        >
+          ⭐ Beri Review
+        </button>
+      `;
+    }
+
+    return `
+      <div class="data-item">
+        <div>
+          <strong>${escapeHTML(item.order_number || ("Pesanan #" + item.id))}</strong>
+          <small>
+            ${formatDate(item.created_at)}<br>
+            ${escapeHTML(item.order_type || "-")} •
+            ${escapeHTML(item.payment_method || "-")}<br>
+            ${item.delivery_date ? "Jadwal: " + escapeHTML(item.delivery_date) : ""}
+            ${item.delivery_time ? " " + escapeHTML(item.delivery_time) : ""}
+          </small>
+          ${reviewButton}
+        </div>
+
+        <div class="data-value">
+          ${formatCurrency(item.total)}
+          <small>${escapeHTML(item.status || "-")}</small>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+// Event tombol review
+document.querySelectorAll(".review-order-button").forEach(button => {
+  button.addEventListener("click", () => {
+    const formArea = document.getElementById("reviewFormArea");
+
+    document.getElementById("reviewOrderLabel").textContent =
+      "Review untuk " + button.dataset.orderNumber;
+
+    document.getElementById("reviewRating").value = "5";
+    document.getElementById("reviewText").value = "";
+    document.getElementById("reviewMessage").textContent = "";
+
+    formArea.dataset.orderId = button.dataset.orderId;
+    formArea.style.display = "block";
+
+    formArea.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  });
+});
+
     if (!orders.length) {
       showEmpty("orderList", "Belum ada riwayat pesanan.");
     } else {
@@ -1293,6 +1437,70 @@ console.log("Nomor akun login:", user.phone);
   }
 
   checkSession();
+
+  
+// =====================================
+// PENGIRIMAN REVIEW PESANAN
+// =====================================
+
+const submitReviewButton = document.getElementById("submitReviewButton");
+const cancelReviewButton = document.getElementById("cancelReviewButton");
+
+if (submitReviewButton) {
+  submitReviewButton.addEventListener("click", async () => {
+    const formArea = document.getElementById("reviewFormArea");
+    const message = document.getElementById("reviewMessage");
+
+    const orderId = Number(formArea.dataset.orderId);
+    const rating = Number(document.getElementById("reviewRating").value);
+    const reviewText = document.getElementById("reviewText").value.trim();
+
+    if (!orderId) {
+      message.textContent = "Pesanan tidak ditemukan.";
+      return;
+    }
+
+    submitReviewButton.disabled = true;
+    submitReviewButton.textContent = "Mengirim...";
+
+    message.textContent = "";
+
+    try {
+      const { data, error } = await db.rpc("submit_wmk_review", {
+        p_order_id: orderId,
+        p_rating: rating,
+        p_review_text: reviewText || null
+      });
+
+      if (error) throw error;
+
+      alert(
+        rating === 5
+          ? "Review berhasil dikirim! Bonus 1 poin Membership telah ditambahkan."
+          : "Review berhasil dikirim! Terima kasih atas penilaian Anda."
+      );
+
+      // Muat ulang dashboard agar saldo dan riwayat poin diperbarui
+      window.location.reload();
+
+    } catch (error) {
+      console.error("Submit review error:", error);
+
+      message.textContent =
+        error.message || "Review gagal dikirim. Silakan coba kembali.";
+
+      submitReviewButton.disabled = false;
+      submitReviewButton.textContent = "Kirim Review";
+    }
+  });
+}
+
+// Tombol batal
+if (cancelReviewButton) {
+  cancelReviewButton.addEventListener("click", () => {
+    document.getElementById("reviewFormArea").style.display = "none";
+  });
+}
 
 </script>
 
