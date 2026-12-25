@@ -1129,7 +1129,158 @@ footer p {
 .voucher-message.error {
   color: #c62828;
 }
+
   
+/* =========================================
+   PENGUMUMAN WMK
+========================================= */
+
+#wmkAnnouncementArea {
+  width: 100%;
+  padding: 22px 5%;
+  box-sizing: border-box;
+  background: var(--bg, #f8f6f2);
+}
+
+#wmkAnnouncementBanner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: linear-gradient(135deg, #7b2d26, #a64b36);
+  color: #fff;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.10);
+}
+
+#wmkAnnouncementBanner span {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 8px;
+  opacity: 0.9;
+}
+
+#wmkAnnouncementBanner h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  line-height: 1.4;
+}
+
+#wmkAnnouncementBannerContent {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+#wmkAnnouncementToggle {
+  flex-shrink: 0;
+  border: 1px solid rgba(255,255,255,0.7);
+  border-radius: 30px;
+  padding: 12px 20px;
+  background: #fff;
+  color: #7b2d26;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+#wmkAnnouncementToggle:hover {
+  background: #f5e8df;
+  transform: translateY(-2px);
+}
+
+#wmkAnnouncementListPanel {
+  max-width: 1200px;
+  margin: 18px auto 0;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--card-bg, #fff);
+  color: var(--text, #333);
+  border: 1px solid var(--border, #e5e5e5);
+}
+
+#wmkAnnouncementListPanel h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
+.wmk-announcement-item {
+  padding: 18px;
+  margin-bottom: 14px;
+  border: 1px solid var(--border, #e5e5e5);
+  border-radius: 12px;
+  background: var(--bg, #fafafa);
+}
+
+.wmk-announcement-item:last-child {
+  margin-bottom: 0;
+}
+
+.wmk-announcement-item h3 {
+  margin: 8px 0;
+  font-size: 18px;
+}
+
+.wmk-announcement-item p {
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.wmk-announcement-category {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: #f4e5df;
+  color: #85392d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.wmk-announcement-date {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* RESPONSIVE MOBILE */
+
+@media (max-width: 600px) {
+
+  #wmkAnnouncementArea {
+    padding: 16px 4%;
+  }
+
+  #wmkAnnouncementBanner {
+    padding: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  #wmkAnnouncementBanner h3 {
+    font-size: 19px;
+  }
+
+  #wmkAnnouncementToggle {
+    width: 100%;
+  }
+
+  #wmkAnnouncementListPanel {
+    padding: 18px;
+  }
+
+  .wmk-announcement-item {
+    padding: 14px;
+  }
+
+}
+
 </style>
 </head>
 
@@ -1157,10 +1308,55 @@ footer p {
       </button>
     </nav>
   </div>
+  
 </header>
+
+<!-- =====================================
+     PENGUMUMAN WMK
+===================================== -->
+
+<section id="wmkAnnouncementArea" style="display:none;">
+
+  <!-- BANNER PENGUMUMAN -->
+  <div id="wmkAnnouncementBanner">
+
+    <div>
+      <span>📢 INFORMASI WMK</span>
+      <h3 id="wmkAnnouncementBannerTitle">
+        Pengumuman Warung Masak Kulonan
+      </h3>
+      <p id="wmkAnnouncementBannerContent"></p>
+    </div>
+
+    <button
+      type="button"
+      id="wmkAnnouncementToggle"
+      aria-expanded="false"
+    >
+      LIHAT PENGUMUMAN
+    </button>
+
+  </div>
+
+  <!-- DAFTAR PENGUMUMAN -->
+  <div
+    id="wmkAnnouncementListPanel"
+    style="display:none;"
+  >
+    <h2>Pengumuman Warung Masak Kulonan</h2>
+
+    <div id="wmkAnnouncementList">
+      Memuat pengumuman...
+    </div>
+  </div>
+
+</section>
+
+<!-- AKHIR PENGUMUMAN WMK -->
 
 <!-- HERO -->
 <section class="hero" id="beranda">
+
   <div class="hero-inner">
     <div>
       <span class="hero-label">WELCOME TO WARUNG MASAK KULONAN</span>
@@ -3035,6 +3231,133 @@ function addCateringToCart(id, name, price) {
 
   renderCart();
 }
+
+  
+/* =====================================
+   PENGUMUMAN WMK - HALAMAN PELANGGAN
+===================================== */
+
+async function loadWmkAnnouncements() {
+  const area = document.getElementById("wmkAnnouncementArea");
+  const bannerTitle = document.getElementById("wmkAnnouncementBannerTitle");
+  const bannerContent = document.getElementById("wmkAnnouncementBannerContent");
+  const listPanel = document.getElementById("wmkAnnouncementListPanel");
+  const listContainer = document.getElementById("wmkAnnouncementList");
+  const toggleButton = document.getElementById("wmkAnnouncementToggle");
+
+  if (!area || !bannerTitle || !bannerContent || !listPanel || !listContainer) {
+    console.warn("Elemen pengumuman WMK belum ditemukan.");
+    return;
+  }
+
+  try {
+    const { data, error } = await wmkClient
+      .from("wmk_announcements")
+      .select("id, title, content, category, starts_at, ends_at, created_at")
+      .eq("is_active", true)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      area.style.display = "none";
+      return;
+    }
+
+    const categoryNames = {
+      promo: "PROMO",
+      libur: "INFORMASI LIBUR",
+      menu_habis: "MENU HABIS",
+      membership: "MEMBERSHIP",
+      umum: "INFORMASI UMUM"
+    };
+
+    function formatAnnouncementDate(date) {
+      if (!date) return "";
+
+      return new Date(date).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    function makeAnnouncementElement(item) {
+      const article = document.createElement("article");
+      article.className = "wmk-announcement-item";
+
+      const category = document.createElement("span");
+      category.className = "wmk-announcement-category";
+      category.textContent = categoryNames[item.category] || "INFORMASI";
+
+      const title = document.createElement("h3");
+      title.textContent = item.title || "Pengumuman WMK";
+
+      const content = document.createElement("p");
+      content.textContent = item.content || "";
+
+      const date = document.createElement("div");
+      date.className = "wmk-announcement-date";
+
+      const startDate = formatAnnouncementDate(item.starts_at);
+      const endDate = formatAnnouncementDate(item.ends_at);
+
+      if (startDate || endDate) {
+        date.textContent = startDate && endDate
+          ? `Berlaku ${startDate} – ${endDate}`
+          : startDate
+            ? `Mulai ${startDate}`
+            : `Berakhir ${endDate}`;
+      }
+
+      article.append(category, title, content);
+
+      if (date.textContent) {
+        article.appendChild(date);
+      }
+
+      return article;
+    }
+
+    // Tampilkan pengumuman terbaru sebagai banner
+    const latest = data[0];
+
+    bannerTitle.textContent = latest.title || "Pengumuman WMK";
+    bannerContent.textContent = latest.content || "";
+
+    // Tampilkan seluruh daftar pengumuman
+    listContainer.replaceChildren();
+
+    data.forEach(item => {
+      listContainer.appendChild(makeAnnouncementElement(item));
+    });
+
+    area.style.display = "block";
+
+    // Tombol buka/tutup daftar pengumuman
+    if (toggleButton && !toggleButton.dataset.announcementReady) {
+      toggleButton.dataset.announcementReady = "true";
+
+      toggleButton.addEventListener("click", () => {
+        const isHidden = listPanel.style.display === "none";
+
+        listPanel.style.display = isHidden ? "block" : "none";
+        toggleButton.textContent = isHidden
+          ? "TUTUP PENGUMUMAN"
+          : "LIHAT PENGUMUMAN";
+
+        toggleButton.setAttribute("aria-expanded", String(isHidden));
+      });
+    }
+
+  } catch (error) {
+    console.error("Gagal memuat pengumuman WMK:", error);
+    area.style.display = "none";
+  }
+}
+
+/* JALANKAN PENGUMUMAN */
+loadWmkAnnouncements();
 
 /* TAHUN OTOMATIS */
 
