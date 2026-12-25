@@ -582,6 +582,14 @@
         </div>
       </div>
 
+      
+<div class="section">
+  <h3>🎟️ Voucher Reward Saya</h3>
+  <div id="rewardVoucherList" class="data-list">
+    <div class="empty">Memuat voucher reward...</div>
+  </div>
+</div>
+
       <button class="logout-button" type="button" onclick="logout()">
         Keluar dari Akun
       </button>
@@ -1080,10 +1088,17 @@ if (reviewError) throw reviewError;
         .limit(30);
 
       if (cateringHistoryError) throw cateringHistoryError;
+      
+      // Ambil voucher reward milik member melalui RPC
+const { data: rewardVouchers, error: rewardVoucherError } =
+  await db.rpc("get_wmk_my_reward_vouchers");
+
+if (rewardVoucherError) throw rewardVoucherError;
 
      renderDashboard({
   member,
   membership,
+  rewardVouchers: rewardVouchers || [],
   purchases: purchases || [],
   balances: balances || [],
   packages: packages || [],
@@ -1115,6 +1130,7 @@ if (reviewError) throw reviewError;
     const {
   member,
   membership,
+  rewardVouchers,
   purchases,
   balances,
   packages,
