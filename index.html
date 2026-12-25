@@ -2302,18 +2302,32 @@ async function applyVoucher() {
     }
 
     if (isRewardVoucher) {
-      appliedVoucher = {
-        ...result,
-        valid: true,
-        code: result.code,
-        discount_type: "reward",
-        discount_amount: (
-  result.reward_type === "lauk_hemat_1" ||
-  result.reward_type === "lauk_hemat_7"
-) ? 10000 : 0,
-        free_item_name: result.free_item_name || null,
-        free_item_quantity: result.free_item_name ? 1 : 0
-      };
+      const isRewardCatering = [
+  "lauk_hemat_1",
+  "lauk_hemat_7"
+].includes(result.reward_type);
+
+const rewardItem = cart.find(item =>
+  item.name.trim().toLowerCase() ===
+  (result.free_item_name || "").trim().toLowerCase()
+);
+
+if (!isRewardCatering && !rewardItem) {
+  throw new Error("Produk hadiah tidak ditemukan di keranjang.");
+}
+
+appliedVoucher = {
+  ...result,
+  valid: true,
+  code: result.code,
+  discount_type: "reward",
+  discount_amount: isRewardCatering
+    ? 10000
+    : Number(rewardItem.price),
+  free_item_name: result.free_item_name || null,
+  free_item_quantity: result.free_item_name ? 1 : 0
+};
+      
     } else {
       appliedVoucher = result;
     }
@@ -2444,7 +2458,25 @@ function renderCart() {
     const price = document.createElement("p");
 
     name.textContent = item.name;
-    price.textContent = rupiah(item.price * item.qty);
+    const isRewardItem =
+  appliedVoucher?.discount_type === "reward" &&
+  item.name.trim().toLowerCase() ===
+  (appliedVoucher.free_item_name || "").trim().toLowerCase();
+
+if (isRewardItem) {
+  const paidQty = Math.max(
+    Number(item.qty) - 1,
+    0
+  );
+
+  price.textContent = paidQty > 0
+    ? `${paidQty} × ${rupiah(item.price)} + 1 GRATIS`
+    : "GRATIS REWARD";
+
+  price.style.color = "#16803c";
+} else {
+  price.textContent = rupiah(item.price * item.qty);
+}
 
     detail.append(name, price);
 
