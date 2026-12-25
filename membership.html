@@ -1240,7 +1240,8 @@ if (!orders.length) {
 } else {
   document.getElementById("orderList").innerHTML = orders.map(item => {
     const existingReview = reviewMap.get(String(item.id));
-    const isCompleted = item.status === "Selesai";
+    const isCompleted =
+  String(item.status || "").trim().toLowerCase() === "selesai";
 
     let reviewButton = "";
 
