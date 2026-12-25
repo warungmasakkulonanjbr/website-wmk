@@ -3413,7 +3413,16 @@ async function loadWmkMenuRecommendations() {
       quantity.textContent =
         `${Number(menu.total_quantity)} porsi terjual`;
 
-      info.append(name, price, quantity);
+        // TOMBOL TAMBAH KE KERANJANG
+      const button = document.createElement("button");
+      button.className = "add-btn";
+      button.textContent = "+ Tambah";
+
+      button.addEventListener("click", () => {
+        addToCart(Number(menu.id));
+      });
+
+      info.append(name, price, quantity, button);
       card.appendChild(info);
 
       container.appendChild(card);
