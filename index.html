@@ -3117,9 +3117,10 @@ function updateMembershipCateringOptions() {
     message.textContent = hasMatchingPackage
       ? "Kuota hanya dapat digunakan untuk paket catering yang sesuai dengan isi keranjang."
       : "Tambahkan paket catering yang sesuai ke keranjang untuk mengaktifkan pilihan kuota.";
-  }
+   }
 }
- {
+
+async function loadMemberCateringBalances() {
   const box = document.getElementById("membership-catering-box");
   const optionsContainer = document.getElementById("membership-catering-options");
   const message = document.getElementById("membership-catering-message");
