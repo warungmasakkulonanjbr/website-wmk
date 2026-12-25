@@ -397,13 +397,35 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <button class="secondary" onclick="resetMenuForm()">Batal</button>
     </div>
 
-    <!-- DAFTAR MENU -->
-    <div class="card">
-      <h3>Daftar Menu</h3>
-      <div id="menuList">Memuat menu...</div>
-    </div>
+    
+<!-- DAFTAR MENU -->
+<div class="card">
+  <h3>Daftar Menu</h3>
+  <div id="menuList">Memuat menu...</div>
+</div>
 
-    <!-- MEMBERSHIP WMK -->
+<!-- MODERASI REVIEW PELANGGAN -->
+<div class="card">
+  <h3>⭐ Moderasi Review Pelanggan</h3>
+  <p>
+    Periksa review pelanggan sebelum ditampilkan di website WMK.
+  </p>
+
+  <button type="button" onclick="loadWmkAdminReviews()">
+    Muat Ulang Review
+  </button>
+
+  <div id="wmkAdminReviewCount">
+    Memuat jumlah review...
+  </div>
+
+  <div id="wmkAdminReviewList">
+    Memuat review pelanggan...
+  </div>
+</div>
+<!-- AKHIR MODERASI REVIEW -->
+
+<!-- MEMBERSHIP WMK -->
     <div class="card">
       <h3>Daftar Member WMK</h3>
       <p>Daftar seluruh pelanggan yang telah terdaftar sebagai member.</p>
@@ -742,16 +764,17 @@ async function checkAdmin() {
   document.getElementById("dashboard").classList.remove("hidden");
   document.getElementById("logoutBtn").classList.remove("hidden");
 
-  loadMenus();
-  loadMembers();
-  loadPackages();
-  loadCateringPurchases();
-  loadVouchers();
-  loadVoucherMenuOptions();
-  loadOrders();
-  loadMonthlyOrders();
-  loadSalesChart();
-  loadAnnouncements();
+loadMenus();
+loadMembers();
+loadWmkAdminReviews();
+loadPackages();
+loadCateringPurchases();
+loadVouchers();
+loadVoucherMenuOptions();
+loadOrders();
+loadMonthlyOrders();
+loadSalesChart();
+loadAnnouncements();
 }
 
 // =====================================
@@ -973,6 +996,148 @@ async function loadMembers() {
 
     list.textContent = "Gagal memuat member: " + error.message;
     count.textContent = "";
+  }
+}
+
+  
+/* =====================================
+   MODERASI REVIEW PELANGGAN WMK
+===================================== */
+
+async function loadWmkAdminReviews() {
+  const list = document.getElementById("wmkAdminReviewList");
+  const count = document.getElementById("wmkAdminReviewCount");
+
+  list.textContent = "Memuat review pelanggan...";
+  count.textContent = "";
+
+  try {
+    const { data, error } = await db
+      .from("wmk_reviews")
+      .select("id, order_id, display_name, rating, review_text, status, created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    const reviews = data || [];
+    const pending = reviews.filter(item => item.status === "pending").length;
+    const approved = reviews.filter(item => item.status === "approved").length;
+    const hidden = reviews.filter(item => item.status === "hidden").length;
+
+    count.textContent =
+      `Total: ${reviews.length} review | Menunggu: ${pending} | Disetujui: ${approved} | Disembunyikan: ${hidden}`;
+
+    list.replaceChildren();
+
+    if (reviews.length === 0) {
+      list.textContent = "Belum ada review pelanggan.";
+      return;
+    }
+
+    reviews.forEach(review => {
+      const card = document.createElement("div");
+      card.className = "data-item";
+      card.style.marginTop = "12px";
+      card.style.padding = "15px";
+      card.style.border = "1px solid #ddd";
+      card.style.borderRadius = "10px";
+
+      const name = document.createElement("h4");
+      name.textContent = review.display_name || "Pelanggan WMK";
+
+      const rating = document.createElement("p");
+      rating.textContent =
+        "⭐".repeat(Number(review.rating)) +
+        "☆".repeat(5 - Number(review.rating));
+
+      const comment = document.createElement("p");
+      comment.textContent = review.review_text || "Tidak ada komentar.";
+
+      const order = document.createElement("small");
+      order.textContent = `Nomor ID pesanan: ${review.order_id}`;
+
+      const date = document.createElement("small");
+      date.style.display = "block";
+      date.textContent = review.created_at
+        ? new Date(review.created_at).toLocaleString("id-ID")
+        : "";
+
+      const status = document.createElement("p");
+      status.textContent = {
+        pending: "🟡 Menunggu persetujuan",
+        approved: "🟢 Sudah dipublikasikan",
+        hidden: "⚪ Disembunyikan"
+      }[review.status] || review.status;
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "8px";
+      actions.style.flexWrap = "wrap";
+
+      if (review.status !== "approved") {
+        const approveButton = document.createElement("button");
+        approveButton.type = "button";
+        approveButton.textContent = "Setujui";
+        approveButton.addEventListener("click", () => {
+          updateWmkReviewStatus(review.id, "approved");
+        });
+        actions.appendChild(approveButton);
+      }
+
+      if (review.status !== "hidden") {
+        const hideButton = document.createElement("button");
+        hideButton.type = "button";
+        hideButton.textContent = "Sembunyikan";
+        hideButton.addEventListener("click", () => {
+          updateWmkReviewStatus(review.id, "hidden");
+        });
+        actions.appendChild(hideButton);
+      }
+
+      card.append(name, rating, comment, order, date, status, actions);
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("Gagal memuat review pelanggan:", error);
+    list.textContent = "Gagal memuat review: " + error.message;
+  }
+}
+
+
+/* =====================================
+   UBAH STATUS REVIEW WMK
+===================================== */
+
+async function updateWmkReviewStatus(reviewId, newStatus) {
+  const confirmation = newStatus === "approved"
+    ? "Setujui review ini agar tampil di website?"
+    : "Sembunyikan review ini dari website?";
+
+  if (!confirm(confirmation)) return;
+
+  try {
+    const { error } = await db
+      .from("wmk_reviews")
+      .update({
+        status: newStatus,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", reviewId);
+
+    if (error) throw error;
+
+    alert(
+      newStatus === "approved"
+        ? "Review berhasil disetujui."
+        : "Review berhasil disembunyikan."
+    );
+
+    await loadWmkAdminReviews();
+
+  } catch (error) {
+    console.error("Gagal mengubah status review:", error);
+    alert("Gagal mengubah status review: " + error.message);
   }
 }
 
