@@ -1453,10 +1453,10 @@ if (submitReviewButton) {
       if (error) throw error;
 
       alert(
-        rating === 5
-          ? "Review berhasil dikirim! Bonus 1 poin Membership telah ditambahkan."
-          : "Review berhasil dikirim! Terima kasih atas penilaian Anda."
-      );
+  rating === 5
+    ? "Review berhasil dikirim! Jika ini adalah review bintang 5 pertama Anda, bonus 1 poin Membership telah diberikan."
+    : "Review berhasil dikirim! Terima kasih atas penilaian Anda."
+);
 
       // Muat ulang dashboard agar saldo dan riwayat poin diperbarui
       window.location.reload();
