@@ -1281,6 +1281,84 @@ footer p {
 
 }
 
+  
+/* REKOMENDASI MENU WMK */
+
+.recommendation-section {
+  margin: 28px 0 32px;
+  text-align: left;
+}
+
+.recommendation-heading {
+  margin-bottom: 16px;
+}
+
+.recommendation-heading h3 {
+  font-size: 21px;
+  margin: 0 0 5px;
+  color: #263b2c;
+}
+
+.recommendation-heading p {
+  font-size: 13px;
+  color: #777;
+  margin: 0;
+}
+
+.recommendation-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.recommendation-card {
+  border: 1px solid #eee;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.recommendation-card img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  display: block;
+}
+
+.recommendation-card-info {
+  padding: 12px;
+}
+
+.recommendation-card-info h4 {
+  font-size: 14px;
+  margin: 0 0 7px;
+  color: #263b2c;
+}
+
+.recommendation-card-info .recommendation-price {
+  font-size: 14px;
+  font-weight: 700;
+  color: #bd7835;
+  margin: 0 0 5px;
+}
+
+.recommendation-card-info .recommendation-quantity {
+  font-size: 12px;
+  color: #888;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .recommendation-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .recommendation-card img {
+    height: 125px;
+  }
+}
+
 </style>
 </head>
 
@@ -1443,8 +1521,24 @@ footer p {
 <section class="menu-section" id="menu">
   <div class="container">
     <div class="section-heading">
-      <span class="eyebrow">KATALOG WMK</span>
-      <h2>Temukan Menu Favoritmu</h2>
+      
+<span class="eyebrow">KATALOG WMK</span>
+
+<!-- REKOMENDASI MENU OTOMATIS -->
+<div class="recommendation-section">
+  <div class="recommendation-heading">
+    <h3>Rekomendasi Menu</h3>
+    <p>Pilihan berdasarkan jumlah pesanan selesai pelanggan WMK.</p>
+  </div>
+
+  <div id="wmkRecommendationList" class="recommendation-grid">
+    <p>Memuat rekomendasi menu...</p>
+  </div>
+</div>
+<!-- AKHIR REKOMENDASI MENU -->
+
+<h2>Temukan Menu Favoritmu</h2>
+
       <p>Pilih sajian favoritmu dan nikmati kelezatan masakan rumahan.</p>
     </div>
 
@@ -3232,6 +3326,94 @@ function addCateringToCart(id, name, price) {
   renderCart();
 }
 
+
+/* =====================================
+   REKOMENDASI MENU WMK
+===================================== */
+
+async function loadWmkMenuRecommendations() {
+  const container = document.getElementById("wmkRecommendationList");
+
+  if (!container) {
+    console.warn("Elemen rekomendasi menu belum ditemukan.");
+    return;
+  }
+
+  container.innerHTML = '<p>Memuat rekomendasi menu...</p>';
+
+  try {
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/get_wmk_menu_recommendations`,
+      {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${SUPABASE_KEY}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({})
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    const data = await response.json();
+
+    container.replaceChildren();
+
+    if (!data || data.length === 0) {
+      container.innerHTML =
+        '<p>Belum ada rekomendasi menu saat ini.</p>';
+      return;
+    }
+
+    data.forEach((menu, index) => {
+      const card = document.createElement("article");
+      card.className = "recommendation-card";
+
+      if (menu.image_url) {
+        const image = document.createElement("img");
+        image.src = menu.image_url;
+        image.alt = menu.name;
+        image.loading = "lazy";
+
+        image.onerror = () => {
+          image.style.display = "none";
+        };
+
+        card.appendChild(image);
+      }
+
+      const info = document.createElement("div");
+      info.className = "recommendation-card-info";
+
+      const name = document.createElement("h4");
+      name.textContent = menu.name;
+
+      const price = document.createElement("p");
+      price.className = "recommendation-price";
+      price.textContent = rupiah(Number(menu.price));
+
+      const quantity = document.createElement("p");
+      quantity.className = "recommendation-quantity";
+      quantity.textContent =
+        `${Number(menu.total_quantity)} porsi terjual`;
+
+      info.append(name, price, quantity);
+      card.appendChild(info);
+
+      container.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error("Gagal memuat rekomendasi menu:", error);
+
+    container.innerHTML =
+      '<p>Rekomendasi menu belum berhasil dimuat.</p>';
+  }
+}
   
 /* =====================================
    PENGUMUMAN WMK - HALAMAN PELANGGAN
@@ -3370,6 +3552,7 @@ loadMenus();
 renderCart();
 loadCatering();
 loadMemberCateringBalances();
+loadWmkMenuRecommendations();
 </script>
 
 </body>
