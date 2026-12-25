@@ -2187,6 +2187,7 @@ function invalidateVoucher() {
   }
 }
 
+
 async function applyVoucher() {
   const code = document
     .getElementById("voucherCodeInput")
@@ -2208,6 +2209,7 @@ async function applyVoucher() {
   }
 
   const requestId = ++voucherRequestId;
+  const isRewardVoucher = /^WMKR-/i.test(code);
 
   appliedVoucher = null;
   renderCart();
@@ -2218,36 +2220,64 @@ async function applyVoucher() {
   message.className = "voucher-message";
 
   try {
-    const subtotal = cart.reduce(
-      (sum, item) => sum + item.price * item.qty,
-      0
-    );
-
-    const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/rpc/validate_wmk_voucher`,
-      {
-        method: "POST",
-      
-headers: {
-  "Content-Type": "application/json",
-  apikey: SUPABASE_KEY,
-  Authorization: `Bearer ${(() => {
     const sessionKey = "sb-yzpjvhwnqcjomphrlryw-auth-token";
-    const session = JSON.parse(localStorage.getItem(sessionKey) || "null");
+    const session = JSON.parse(
+      localStorage.getItem(sessionKey) || "null"
+    );
 
     const isValidSession =
       session?.access_token &&
       session?.expires_at &&
       session.expires_at > Math.floor(Date.now() / 1000);
 
-    return isValidSession ? session.access_token : SUPABASE_KEY;
-  })()}`
-},
+    if (isRewardVoucher && !isValidSession) {
+      throw new Error(
+        "Silakan login Membership terlebih dahulu untuk menggunakan voucher reward."
+      );
+    }
 
-        body: JSON.stringify({
-          p_code: code,
-          p_purchase_total: subtotal
-        })
+    const accessToken = isValidSession
+      ? session.access_token
+      : SUPABASE_KEY;
+
+    const subtotal = cart.reduce(
+      (sum, item) => sum + item.price * item.qty,
+      0
+    );
+
+    let endpoint;
+    let requestBody;
+
+    if (isRewardVoucher) {
+      endpoint = "validate_wmk_reward_voucher";
+
+      requestBody = {
+        p_code: code,
+        p_items: cart.map(item => ({
+          item_name: item.name,
+          quantity: item.qty,
+          price: item.price
+        }))
+      };
+    } else {
+      endpoint = "validate_wmk_voucher";
+
+      requestBody = {
+        p_code: code,
+        p_purchase_total: subtotal
+      };
+    }
+
+    const response = await fetch(
+      `${SUPABASE_URL}/rest/v1/rpc/${endpoint}`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${accessToken}`
+        },
+        body: JSON.stringify(requestBody)
       }
     );
 
@@ -2271,11 +2301,37 @@ headers: {
       throw new Error(result.message || "Voucher tidak valid.");
     }
 
-    appliedVoucher = result;
+    if (isRewardVoucher) {
+      appliedVoucher = {
+        ...result,
+        valid: true,
+        code: result.code,
+        discount_type: "reward",
+        discount_amount: (
+  result.reward_type === "lauk_hemat_1" ||
+  result.reward_type === "lauk_hemat_7"
+) ? 10000 : 0,
+        free_item_name: result.free_item_name || null,
+        free_item_quantity: result.free_item_name ? 1 : 0
+      };
+    } else {
+      appliedVoucher = result;
+    }
 
     let successMessage = result.message;
 
-    if (result.discount_type === "free_item") {
+    if (isRewardVoucher) {
+      if (result.free_item_name) {
+        successMessage +=
+          ` Hadiah: 1 × ${result.free_item_name}.`;
+      }
+
+      if (result.reward_type === "lauk_hemat_1" ||
+          result.reward_type === "lauk_hemat_7") {
+        successMessage +=
+          ` Sisa kuota reward: ${result.remaining_quota} kali.`;
+      }
+    } else if (result.discount_type === "free_item") {
       successMessage +=
         ` Hadiah: ${result.free_item_quantity} × ${result.free_item_name}.`;
     } else {
@@ -2430,7 +2486,11 @@ function renderCart() {
   }
 
   // Tampilkan informasi produk gratis
-  if (appliedVoucher?.discount_type === "free_item") {
+  if (
+  appliedVoucher?.discount_type === "free_item" ||
+  (appliedVoucher?.discount_type === "reward" &&
+   appliedVoucher?.free_item_name)
+) {
     const freeRow = document.createElement("div");
     freeRow.className = "cart-item";
 
@@ -2444,6 +2504,25 @@ function renderCart() {
 
     freeRow.append(label, value);
     container.appendChild(freeRow);
+  }
+    if (
+    appliedVoucher?.reward_type === "lauk_hemat_1" ||
+    appliedVoucher?.reward_type === "lauk_hemat_7"
+  ) {
+    const rewardRow = document.createElement("div");
+    rewardRow.className = "cart-item";
+
+    const label = document.createElement("strong");
+    label.textContent = "🎁 Reward Catering Lauk Hemat";
+
+    const value = document.createElement("strong");
+    value.style.color = "#16803c";
+    value.textContent =
+      "1 paket gratis • Sisa kuota: " +
+      appliedVoucher.remaining_quota;
+
+    rewardRow.append(label, value);
+    container.appendChild(rewardRow);
   }
 }
   
