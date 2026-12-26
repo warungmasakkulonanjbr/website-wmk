@@ -1371,6 +1371,29 @@ footer p {
   }
 }
 
+  /* PILIHAN LAUK NASI LALAPAN */
+.menu-option-select {
+  width: 100%;
+  padding: 10px 12px;
+  margin: 8px 0;
+  border: 1px solid #641b20;
+  border-radius: 8px;
+  background: #fff;
+  color: #421216;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+
+.menu-option-select:focus {
+  border-color: #f5ca45;
+  box-shadow: 0 0 0 2px rgba(245, 202, 69, 0.25);
+}
+
+.menu-option-select option {
+  color: #421216;
+}
+  
 </style>
 </head>
 
@@ -2144,6 +2167,18 @@ function renderMenus() {
     const description = document.createElement("p");
     description.className = "menu-description";
     description.textContent = menu.description || "";
+    let laukSelect = null;
+
+if (menu.name === "Nasi Lalapan") {
+  laukSelect = document.createElement("select");
+  laukSelect.className = "menu-option-select";
+  laukSelect.innerHTML = `
+    <option value="">Pilih lauk terlebih dahulu</option>
+    <option value="Ayam">Ayam</option>
+    <option value="Lele">Lele</option>
+    <option value="Telur">Telur</option>
+  `;
+}
 
     const bottom = document.createElement("div");
     bottom.className = "menu-bottom";
@@ -2155,10 +2190,27 @@ function renderMenus() {
     const button = document.createElement("button");
     button.className = "add-btn";
     button.textContent = "+ Tambah";
-    button.addEventListener("click", () => addToCart(menu.id));
+    button.addEventListener("click", () => {
+  if (menu.name === "Nasi Lalapan") {
+    if (!laukSelect.value) {
+      alert("Silakan pilih lauk Nasi Lalapan terlebih dahulu.");
+      return;
+    }
+
+    addToCart(menu.id, laukSelect.value);
+    return;
+  }
+
+  addToCart(menu.id);
+});
 
     bottom.append(price, button);
-    info.append(category, name, description, bottom);
+
+if (laukSelect) {
+  info.append(category, name, description, laukSelect, bottom);
+} else {
+  info.append(category, name, description, bottom);
+}
     card.append(image, info);
     container.appendChild(card);
   });
@@ -2385,19 +2437,32 @@ document
   
 /* KERANJANG */
 
-function addToCart(id) {
+function addToCart(id, lauk = null) {
   invalidateVoucher();
-  const menu = menus.find(item => item.id === id);
+
+  const menu = menus.find(item => Number(item.id) === Number(id));
   if (!menu) return;
 
-  const existing = cart.find(item => item.id === id);
+  if (menu.name === "Nasi Lalapan" && !lauk) {
+    alert("Silakan pilih lauk terlebih dahulu.");
+    return;
+  }
+
+  // Buat ID berbeda untuk setiap pilihan lauk
+  const cartId = lauk
+    ? `${menu.id}-lauk-${lauk.toLowerCase()}`
+    : menu.id;
+
+  const existing = cart.find(item => item.id === cartId);
 
   if (existing) {
     existing.qty++;
   } else {
     cart.push({
-      id: menu.id,
+      id: cartId,
+      menu_id: menu.id,
       name: menu.name,
+      lauk: lauk,
       price: Number(menu.price),
       qty: 1
     });
@@ -2507,7 +2572,9 @@ function renderCart() {
     const name = document.createElement("h4");
     const price = document.createElement("p");
 
-    name.textContent = item.name;
+    name.textContent = item.lauk
+  ? `${item.name} (Lauk: ${item.lauk})`
+  : item.name;
 
     const freeQty = freeQuantities[item.id] || 0;
     const paidQty = Math.max(Number(item.qty) - freeQty, 0);
@@ -2897,8 +2964,27 @@ async function checkout() {
 
   try {
     // =====================================
-    // SIAPKAN ITEM PESANAN
-    // =====================================
+// SIAPKAN ITEM PESANAN
+// =====================================
+
+const orderItems = cart.map(item => ({
+  item_name: item.name,
+  quantity: item.qty,
+  price: item.price
+}));
+
+// =====================================
+// SIAPKAN CATATAN PILIHAN LAUK
+// =====================================
+
+const laukNotes = cart
+  .filter(item => item.lauk)
+  .map(item => `${item.name} - Lauk: ${item.lauk} (Jumlah: ${item.qty})`);
+
+const orderNotes = [
+  notes,
+  ...laukNotes
+].filter(Boolean).join("\n");
 
     const orderItems = cart.map(item => ({
       item_name: item.name,
@@ -2945,7 +3031,7 @@ async function checkout() {
           p_phone: phone,
           p_order_type: orderType,
           p_payment_method: payment,
-          p_notes: notes,
+          p_notes: orderNotes,
           p_items: orderItems,
 
           p_voucher_code: appliedVoucher
@@ -3053,7 +3139,7 @@ async function checkout() {
         0
       );
 
-      message += `${index + 1}. ${item.name} x ${item.qty}`;
+      message += `${index + 1}. ${item.name}${item.lauk ? ` (Lauk: ${item.lauk})` : ""} x ${item.qty}`;
 
       if (freeQty > 0) {
         message +=
@@ -3114,7 +3200,7 @@ async function checkout() {
           `\nLink Lokasi Google Maps: ${deliveryMapsUrl}`
         : "") +
       `\nPembayaran: ${payment}` +
-      `\nCatatan: ${notes || "-"}` +
+`\nCatatan: ${orderNotes || "-"}` +
       "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
 
     const url =
