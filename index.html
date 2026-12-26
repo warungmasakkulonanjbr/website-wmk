@@ -3459,6 +3459,7 @@ function updateMembershipCateringOptions() {
   }
 }
 
+
 // =====================================
 // VALIDASI KUOTA BERDASARKAN KERANJANG
 // =====================================
@@ -3472,52 +3473,147 @@ function updateMembershipCateringOptions() {
 
   if (!optionsContainer) return;
 
-  const checkboxes = optionsContainer.querySelectorAll(
-    'input[type="checkbox"][data-package-id]'
-  );
-
   let hasMatchingPackage = false;
 
-  checkboxes.forEach(checkbox => {
-    const packageId = Number(checkbox.dataset.packageId);
+  memberCateringBalances.forEach(balance => {
+    const packageId = Number(balance.package_id);
+    const remaining = Number(balance.remaining_quota);
+    const cartQty = getCateringCartQuantity(packageId);
 
-    // Cocokkan ID paket dengan ID item catering di keranjang
-    const packageExistsInCart = cart.some(item =>
-      String(item.id).startsWith(`catering-${packageId}-`)
+    const row = optionsContainer.querySelector(
+      `[data-package-row="${packageId}"]`
     );
 
-    checkbox.disabled = !packageExistsInCart;
+    if (!row) return;
 
-    const label = checkbox.closest("label");
+    const controls = row.querySelector("[data-package-controls]");
 
-    if (label) {
-      label.style.opacity = packageExistsInCart ? "1" : "0.45";
-      label.style.cursor = packageExistsInCart ? "pointer" : "not-allowed";
-    }
+    if (!controls) return;
 
-    // Batalkan pilihan jika paket sudah tidak ada di keranjang
-    if (!packageExistsInCart && checkbox.checked) {
-      checkbox.checked = false;
-    }
+    controls.innerHTML = "";
 
-    if (packageExistsInCart) {
+    let mode = selectedCateringModes[packageId] || "none";
+
+    if (cartQty <= 0) {
+      mode = "none";
+      selectedCateringModes[packageId] = "none";
+
+      row.style.opacity = "0.45";
+      row.style.borderColor = "var(--border)";
+    } else {
       hasMatchingPackage = true;
+
+      row.style.opacity = "1";
+      row.style.borderColor = "var(--border)";
+    }
+
+    if (mode === "all" && cartQty > remaining) {
+      mode = "none";
+      selectedCateringModes[packageId] = "none";
+    }
+
+    // =====================================
+    // JIKA JUMLAH PAKET HANYA 1
+    // =====================================
+
+    if (cartQty === 1) {
+      const label = document.createElement("label");
+
+      label.style.display = "flex";
+      label.style.alignItems = "center";
+      label.style.gap = "9px";
+      label.style.cursor = "pointer";
+      label.style.fontSize = "13px";
+
+      const checkbox = document.createElement("input");
+
+      checkbox.type = "checkbox";
+      checkbox.checked = mode === "all";
+      checkbox.disabled = remaining < 1;
+
+      const text = document.createElement("span");
+
+      text.textContent = "Gunakan 1 kuota Membership";
+
+      checkbox.addEventListener("change", () => {
+        selectedCateringModes[packageId] =
+          checkbox.checked ? "all" : "none";
+
+        syncSelectedCateringPackageIds();
+        renderCart();
+      });
+
+      label.append(checkbox, text);
+      controls.appendChild(label);
+    }
+
+    // =====================================
+    // JIKA JUMLAH PAKET LEBIH DARI 1
+    // =====================================
+
+    else if (cartQty > 1) {
+      const select = document.createElement("select");
+
+      select.style.width = "100%";
+      select.style.padding = "9px";
+      select.style.border = "1px solid var(--border)";
+      select.style.borderRadius = "7px";
+      select.style.background = "var(--cream)";
+      select.style.color = "var(--black)";
+      select.style.fontSize = "13px";
+
+      const options = [
+        {
+          value: "all",
+          text: `Gunakan semua (${cartQty} kuota)`,
+          disabled: remaining < cartQty
+        },
+        {
+          value: "one",
+          text: "Gunakan 1 kuota",
+          disabled: remaining < 1
+        },
+        {
+          value: "none",
+          text: "Tidak menggunakan kuota",
+          disabled: false
+        }
+      ];
+
+      options.forEach(option => {
+        const optionElement = document.createElement("option");
+
+        optionElement.value = option.value;
+
+        optionElement.textContent = option.disabled
+          ? `${option.text} — saldo tidak cukup`
+          : option.text;
+
+        optionElement.disabled = option.disabled;
+
+        select.appendChild(optionElement);
+      });
+
+      select.value = mode;
+
+      select.addEventListener("change", () => {
+        selectedCateringModes[packageId] = select.value;
+
+        syncSelectedCateringPackageIds();
+        renderCart();
+      });
+
+      controls.appendChild(select);
     }
   });
 
-  // Hapus pilihan kuota yang sudah tidak cocok
-  selectedCateringPackageIds =
-    selectedCateringPackageIds.filter(packageId =>
-      cart.some(item =>
-        String(item.id).startsWith(`catering-${packageId}-`)
-      )
-    );
+  syncSelectedCateringPackageIds();
 
   if (message && memberCateringBalances.length > 0) {
     message.textContent = hasMatchingPackage
-      ? "Kuota hanya dapat digunakan untuk paket catering yang sesuai dengan isi keranjang."
+      ? "Pilih jumlah kuota yang ingin digunakan untuk setiap kategori paket catering."
       : "Tambahkan paket catering yang sesuai ke keranjang untuk mengaktifkan pilihan kuota.";
-   }
+  }
 }
 
 /* =====================================
