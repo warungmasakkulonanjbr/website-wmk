@@ -2420,34 +2420,84 @@ function changeQty(id, amount) {
   renderCart();
 }
 
+
 function renderCart() {
   const container = document.getElementById("cart-list");
 
-  const subtotal = cart.reduce(
-    (sum, item) => sum + item.price * item.qty, 0
-  );
-
-  const discount = Number(appliedVoucher?.discount_amount || 0);
-  const total = Math.max(subtotal - discount, 0);
-
-  const count = cart.reduce(
-    (sum, item) => sum + item.qty, 0
-  );
-
-  document.getElementById("total").textContent = rupiah(total);
-  document.getElementById("cart-count").textContent = count;
-
   container.innerHTML = "";
+
+  // Perbarui pilihan kuota berdasarkan isi keranjang
   updateMembershipCateringOptions();
 
   if (cart.length === 0) {
+    document.getElementById("total").textContent = rupiah(0);
+    document.getElementById("cart-count").textContent = 0;
+
     container.innerHTML = `
       <div class="cart-empty">
         Keranjang masih kosong.<br>
         Yuk, pilih menu favoritmu!
       </div>`;
+
     return;
   }
+
+  // =====================================
+  // HITUNG ALOKASI KUOTA CATERING
+  // =====================================
+
+  const freeQuantities = {};
+  const remainingUses = {};
+
+  memberCateringBalances.forEach(balance => {
+    const packageId = Number(balance.package_id);
+
+    remainingUses[packageId] =
+      getSelectedCateringQuantity(packageId);
+  });
+
+  cart.forEach(item => {
+    const match = String(item.id).match(/^catering-(\d+)-/);
+
+    if (!match) return;
+
+    const packageId = Number(match[1]);
+    const availableFree = remainingUses[packageId] || 0;
+
+    const freeQty = Math.min(
+      Number(item.qty),
+      availableFree
+    );
+
+    freeQuantities[item.id] = freeQty;
+    remainingUses[packageId] = availableFree - freeQty;
+  });
+
+  // =====================================
+  // HITUNG SUBTOTAL DAN TOTAL
+  // =====================================
+
+  const subtotal = cart.reduce((sum, item) => {
+    const freeQty = freeQuantities[item.id] || 0;
+    const paidQty = Math.max(Number(item.qty) - freeQty, 0);
+
+    return sum + item.price * paidQty;
+  }, 0);
+
+  const discount = Number(appliedVoucher?.discount_amount || 0);
+  const total = Math.max(subtotal - discount, 0);
+
+  const count = cart.reduce(
+    (sum, item) => sum + Number(item.qty),
+    0
+  );
+
+  document.getElementById("total").textContent = rupiah(total);
+  document.getElementById("cart-count").textContent = count;
+
+  // =====================================
+  // TAMPILKAN ITEM KERANJANG
+  // =====================================
 
   cart.forEach(item => {
     const row = document.createElement("div");
@@ -2458,25 +2508,40 @@ function renderCart() {
     const price = document.createElement("p");
 
     name.textContent = item.name;
+
+    const freeQty = freeQuantities[item.id] || 0;
+    const paidQty = Math.max(Number(item.qty) - freeQty, 0);
+
     const isRewardItem =
-  appliedVoucher?.discount_type === "reward" &&
-  item.name.trim().toLowerCase() ===
-  (appliedVoucher.free_item_name || "").trim().toLowerCase();
+      appliedVoucher?.discount_type === "reward" &&
+      item.name.trim().toLowerCase() ===
+      (appliedVoucher.free_item_name || "").trim().toLowerCase();
 
-if (isRewardItem) {
-  const paidQty = Math.max(
-    Number(item.qty) - 1,
-    0
-  );
+    if (isRewardItem) {
+      const rewardPaidQty = Math.max(
+        Number(item.qty) - 1,
+        0
+      );
 
-  price.textContent = paidQty > 0
-    ? `${paidQty} × ${rupiah(item.price)} + 1 GRATIS`
-    : "GRATIS REWARD";
+      price.textContent = rewardPaidQty > 0
+        ? `${rewardPaidQty} × ${rupiah(item.price)} + 1 GRATIS`
+        : "GRATIS REWARD";
 
-  price.style.color = "#16803c";
-} else {
-  price.textContent = rupiah(item.price * item.qty);
-}
+      price.style.color = "#16803c";
+
+    } else if (freeQty > 0) {
+      if (paidQty > 0) {
+        price.textContent =
+          `${paidQty} × ${rupiah(item.price)} + ${freeQty} GRATIS KUOTA`;
+      } else {
+        price.textContent = `${freeQty} GRATIS KUOTA`;
+      }
+
+      price.style.color = "#16803c";
+
+    } else {
+      price.textContent = rupiah(item.price * item.qty);
+    }
 
     detail.append(name, price);
 
@@ -2501,7 +2566,10 @@ if (isRewardItem) {
     container.appendChild(row);
   });
 
-  // Tampilkan potongan harga voucher
+  // =====================================
+  // POTONGAN VOUCHER
+  // =====================================
+
   if (discount > 0) {
     const discountRow = document.createElement("div");
     discountRow.className = "cart-item";
@@ -2517,7 +2585,11 @@ if (isRewardItem) {
     container.appendChild(discountRow);
   }
 
-    if (
+  // =====================================
+  // REWARD CATERING
+  // =====================================
+
+  if (
     appliedVoucher?.reward_type === "lauk_hemat_1" ||
     appliedVoucher?.reward_type === "lauk_hemat_7"
   ) {
@@ -2674,6 +2746,7 @@ async function trackOrder() {
 /* CHECKOUT WHATSAPP */
 
 
+
 async function checkout() {
   if (cart.length === 0) {
     alert("Keranjang masih kosong. Silakan pilih menu terlebih dahulu.");
@@ -2687,24 +2760,33 @@ async function checkout() {
   const notes = document.getElementById("notes").value.trim();
   const deliveryDate = document.getElementById("delivery-date").value;
   const deliveryTime = document.getElementById("delivery-time").value;
+
   const deliveryMapsUrl = document
-  .getElementById("delivery-maps-url")
-  .value
-  .trim();
+    .getElementById("delivery-maps-url")
+    .value.trim();
 
   const voucherInput = document
     .getElementById("voucherCodeInput")
     .value.trim();
 
-  // Ambil hanya kuota yang cocok dengan paket di keranjang
-const selectedPackageIds =
-  selectedCateringPackageIds.filter(packageId =>
-    cart.some(item =>
-      String(item.id).startsWith(`catering-${packageId}-`)
-    )
-  );
+  // =====================================
+  // SIAPKAN PENGGUNAAN KUOTA CATERING
+  // =====================================
 
-selectedCateringPackageIds = [...selectedPackageIds];
+  const cateringUses = memberCateringBalances
+    .map(balance => {
+      const packageId = Number(balance.package_id);
+
+      return {
+        package_id: packageId,
+        quantity_used: getSelectedCateringQuantity(packageId)
+      };
+    })
+    .filter(item => item.quantity_used > 0);
+
+  selectedCateringPackageIds = cateringUses.map(
+    item => item.package_id
+  );
 
   if (!customer) {
     alert("Silakan isi nama pelanggan.");
@@ -2717,43 +2799,50 @@ selectedCateringPackageIds = [...selectedPackageIds];
       alert("Silakan pilih tanggal dan jam pengantaran.");
       return;
     }
+
     if (!deliveryMapsUrl) {
-  alert("Silakan masukkan link lokasi Google Maps.");
-  document.getElementById("delivery-maps-url").focus();
-  return;
-}
+      alert("Silakan masukkan link lokasi Google Maps.");
+      document.getElementById("delivery-maps-url").focus();
+      return;
+    }
 
-try {
-  const mapsUrl = new URL(deliveryMapsUrl);
+    try {
+      const mapsUrl = new URL(deliveryMapsUrl);
 
-  const validMapsHost = [
-    "maps.app.goo.gl",
-    "www.google.com",
-    "google.com",
-    "maps.google.com"
-  ];
+      const validMapsHost = [
+        "maps.app.goo.gl",
+        "www.google.com",
+        "google.com",
+        "maps.google.com"
+      ];
 
-  if (
-    mapsUrl.protocol !== "https:" ||
-    !validMapsHost.includes(mapsUrl.hostname)
-  ) {
-    throw new Error("Link Google Maps tidak valid.");
-  }
-} catch (error) {
-  alert("Link lokasi tidak valid. Silakan salin link langsung dari Google Maps.");
-  document.getElementById("delivery-maps-url").focus();
-  return;
-}
+      if (
+        mapsUrl.protocol !== "https:" ||
+        !validMapsHost.includes(mapsUrl.hostname)
+      ) {
+        throw new Error("Link Google Maps tidak valid.");
+      }
+    } catch (error) {
+      alert(
+        "Link lokasi tidak valid. Silakan salin link langsung dari Google Maps."
+      );
+
+      document.getElementById("delivery-maps-url").focus();
+      return;
+    }
 
     const selectedDate = new Date(`${deliveryDate}T00:00:00`);
     const today = new Date();
+
     today.setHours(0, 0, 0, 0);
 
     const maxDate = new Date(today);
     maxDate.setDate(maxDate.getDate() + 30);
 
     if (selectedDate < today || selectedDate > maxDate) {
-      alert("Jadwal pengantaran hanya dapat dipilih dari hari ini hingga 30 hari ke depan.");
+      alert(
+        "Jadwal pengantaran hanya dapat dipilih dari hari ini hingga 30 hari ke depan."
+      );
       return;
     }
   }
@@ -2763,7 +2852,10 @@ try {
     return;
   }
 
-  // Pastikan voucher sudah diperiksa
+  // =====================================
+  // VALIDASI VOUCHER
+  // =====================================
+
   if (
     voucherInput &&
     (
@@ -2772,21 +2864,28 @@ try {
       String(appliedVoucher.code || "").toUpperCase()
     )
   ) {
-    alert("Silakan tekan tombol Gunakan untuk memeriksa voucher terlebih dahulu.");
+    alert(
+      "Silakan tekan tombol Gunakan untuk memeriksa voucher terlebih dahulu."
+    );
     return;
   }
 
   const button = document.querySelector(".checkout-btn");
 
-  if (button.disabled) return;
+  if (!button || button.disabled) return;
 
-  // Jika menggunakan kuota, pastikan sesi member masih tersedia
-  if (selectedPackageIds.length > 0) {
+  // =====================================
+  // VALIDASI SESI MEMBERSHIP
+  // =====================================
+
+  if (cateringUses.length > 0) {
     const { data: sessionData, error: sessionError } =
       await wmkClient.auth.getSession();
 
     if (sessionError || !sessionData?.session?.user) {
-      alert("Sesi Membership tidak ditemukan. Silakan login kembali sebelum menggunakan kuota catering.");
+      alert(
+        "Sesi Membership tidak ditemukan. Silakan login kembali sebelum menggunakan kuota catering."
+      );
       return;
     }
   }
@@ -2797,40 +2896,50 @@ try {
   const whatsappWindow = window.open("about:blank", "_blank");
 
   try {
+    // =====================================
+    // SIAPKAN ITEM PESANAN
+    // =====================================
+
     const orderItems = cart.map(item => ({
       item_name: item.name,
       quantity: item.qty,
       price: item.price
     }));
 
-   
     // =====================================
-    // 1. SIMPAN PESANAN SEPERTI BIASA
+    // SIAPKAN TOKEN SUPABASE
+    // =====================================
+
+    const sessionKey = "sb-yzpjvhwnqcjomphrlryw-auth-token";
+
+    const session = JSON.parse(
+      localStorage.getItem(sessionKey) || "null"
+    );
+
+    const isValidSession =
+      session?.access_token &&
+      session?.expires_at &&
+      session.expires_at > Math.floor(Date.now() / 1000);
+
+    const accessToken = isValidSession
+      ? session.access_token
+      : SUPABASE_KEY;
+
+    // =====================================
+    // SIMPAN PESANAN + KUOTA SECARA ATOMIK
     // =====================================
 
     const response = await fetch(
-      `${SUPABASE_URL}/rest/v1/rpc/create_wmk_order_with_voucher`,
+      `${SUPABASE_URL}/rest/v1/rpc/create_wmk_order_with_membership_catering`,
       {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json",
           apikey: SUPABASE_KEY,
-          Authorization: `Bearer ${(() => {
-            const sessionKey = "sb-yzpjvhwnqcjomphrlryw-auth-token";
-            const session = JSON.parse(
-              localStorage.getItem(sessionKey) || "null"
-            );
-
-            const isValidSession =
-              session?.access_token &&
-              session?.expires_at &&
-              session.expires_at > Math.floor(Date.now() / 1000);
-
-            return isValidSession
-              ? session.access_token
-              : SUPABASE_KEY;
-          })()}`
+          Authorization: `Bearer ${accessToken}`
         },
+
         body: JSON.stringify({
           p_customer_name: customer,
           p_phone: phone,
@@ -2838,25 +2947,31 @@ try {
           p_payment_method: payment,
           p_notes: notes,
           p_items: orderItems,
+
           p_voucher_code: appliedVoucher
             ? appliedVoucher.code
             : null,
+
           p_delivery_date: orderType === "Delivery"
             ? deliveryDate
             : null,
+
           p_delivery_time: orderType === "Delivery"
             ? deliveryTime
             : null,
+
           p_delivery_maps_url: orderType === "Delivery"
             ? deliveryMapsUrl
-            : null
+            : null,
+
+          p_catering_uses: cateringUses
         })
       }
     );
 
-    // PERIKSA HASIL PENYIMPANAN PESANAN
     if (!response.ok) {
       const errorText = await response.text();
+
       throw new Error(
         errorText || "Pesanan gagal disimpan ke database."
       );
@@ -2878,10 +2993,9 @@ try {
 
     const subtotal = Number(
       orderResult.subtotal ??
-      cart.reduce(
-        (sum, item) => sum + item.price * item.qty,
-        0
-      )
+      cart.reduce((sum, item) => {
+        return sum + item.price * item.qty;
+      }, 0)
     );
 
     const discount = Number(
@@ -2893,35 +3007,38 @@ try {
     );
 
     // =====================================
-    // 2. HUBUNGKAN PILIHAN KUOTA
+    // HITUNG PEMBAGIAN ITEM GRATIS
+    // UNTUK PESAN WHATSAPP
     // =====================================
 
-    let cateringAttachError = null;
+    const remainingUses = {};
 
-    if (selectedPackageIds.length > 0) {
-      const { data: attachData, error: attachError } =
-        await wmkClient.rpc(
-          "wmk_attach_catering_packages",
-          {
-            p_order_number: orderNumber,
-            p_package_ids: selectedPackageIds
-          }
-        );
+    cateringUses.forEach(item => {
+      remainingUses[item.package_id] = item.quantity_used;
+    });
 
-      if (attachError) {
-        cateringAttachError = attachError.message;
-        console.error(
-          "Pesanan tersimpan, tetapi pengaitan kuota gagal:",
-          attachError
-        );
-      } else if (!attachData?.success) {
-        cateringAttachError =
-          "Pengaitan kategori kuota belum berhasil dikonfirmasi.";
-      }
-    }
+    const freeQuantities = {};
+
+    cart.forEach(item => {
+      const match = String(item.id).match(/^catering-(\d+)-/);
+
+      if (!match) return;
+
+      const packageId = Number(match[1]);
+      const availableFree = remainingUses[packageId] || 0;
+
+      const freeQty = Math.min(
+        Number(item.qty),
+        availableFree
+      );
+
+      freeQuantities[item.id] = freeQty;
+
+      remainingUses[packageId] = availableFree - freeQty;
+    });
 
     // =====================================
-    // 3. SIAPKAN PESAN WHATSAPP
+    // SIAPKAN PESAN WHATSAPP
     // =====================================
 
     let message =
@@ -2930,9 +3047,22 @@ try {
       `Nomor Pesanan: ${orderNumber}\n\n`;
 
     cart.forEach((item, index) => {
+      const freeQty = freeQuantities[item.id] || 0;
+      const paidQty = Math.max(
+        Number(item.qty) - freeQty,
+        0
+      );
+
+      message += `${index + 1}. ${item.name} x ${item.qty}`;
+
+      if (freeQty > 0) {
+        message +=
+          `\n   ${paidQty > 0 ? `${paidQty} berbayar` : ""}` +
+          `${paidQty > 0 ? " + " : ""}${freeQty} gratis kuota Membership`;
+      }
+
       message +=
-        `${index + 1}. ${item.name} x ${item.qty} = ` +
-        `${rupiah(item.price * item.qty)}\n`;
+        ` = ${rupiah(item.price * paidQty)}\n`;
     });
 
     message += `\nSubtotal: ${rupiah(subtotal)}`;
@@ -2951,34 +3081,41 @@ try {
         `${orderResult.free_item_name} (GRATIS)`;
     }
 
-    message +=
-      `\n\nTOTAL PEMBAYARAN: ${rupiah(total)}`;
+    // =====================================
+    // INFORMASI KUOTA MEMBERSHIP
+    // =====================================
 
-    if (selectedPackageIds.length > 0) {
-      if (!cateringAttachError) {
+    if (cateringUses.length > 0) {
+      message += "\n\nPENGGUNAAN KUOTA MEMBERSHIP:";
+
+      cateringUses.forEach(use => {
+        const balance = memberCateringBalances.find(
+          item => Number(item.package_id) === use.package_id
+        );
+
+        const packageName =
+          balance?.catering_packages?.name || "Paket Catering";
+
         message +=
-          "\n\nPENGGUNAAN KUOTA MEMBERSHIP: " +
-          "Kategori kuota catering telah dihubungkan dengan pesanan.";
-      } else {
-        message +=
-          "\n\nPERHATIAN: Saya memilih menggunakan kuota catering " +
-          "Membership, tetapi pengaitan kuota belum berhasil. " +
-          "Mohon admin memeriksa pesanan ini sebelum memprosesnya.";
-      }
+          `\n- ${packageName}: ${use.quantity_used} kuota`;
+      });
     }
 
     message +=
-  `\n\nNama: ${customer}` +
-  `\nNomor HP: ${phone || "-"}` +
-  `\nJenis pesanan: ${orderType}` +
-  (orderType === "Delivery"
-    ? `\nTanggal pengantaran: ${deliveryDate}` +
-      `\nJam pengantaran: ${deliveryTime}` +
-      `\nLink Lokasi Google Maps: ${deliveryMapsUrl}`
-    : "") +
-  `\nPembayaran: ${payment}` +
-  `\nCatatan: ${notes || "-"}` +
-  "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
+      `\n\nTOTAL PEMBAYARAN: ${rupiah(total)}`;
+
+    message +=
+      `\n\nNama: ${customer}` +
+      `\nNomor HP: ${phone || "-"}` +
+      `\nJenis pesanan: ${orderType}` +
+      (orderType === "Delivery"
+        ? `\nTanggal pengantaran: ${deliveryDate}` +
+          `\nJam pengantaran: ${deliveryTime}` +
+          `\nLink Lokasi Google Maps: ${deliveryMapsUrl}`
+        : "") +
+      `\nPembayaran: ${payment}` +
+      `\nCatatan: ${notes || "-"}` +
+      "\n\nMohon konfirmasi pesanan saya. Terima kasih!";
 
     const url =
       `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
@@ -2987,16 +3124,6 @@ try {
       whatsappWindow.location.href = url;
     } else {
       window.location.href = url;
-    }
-
-    if (cateringAttachError) {
-      alert(
-        "Pesanan berhasil disimpan dengan nomor " +
-        orderNumber +
-        ", tetapi kuota catering belum berhasil dihubungkan. " +
-        "Mohon sampaikan nomor pesanan tersebut kepada admin untuk diperiksa. " +
-        "Jangan membuat pesanan ulang."
-      );
     }
 
   } catch (error) {
@@ -3035,12 +3162,45 @@ const wmkClient = window.supabase.createClient(
   SUPABASE_KEY
 );
 
-// Menyimpan kategori kuota yang dipilih pelanggan
+
+// =====================================
+// MEMBERSHIP CATERING
+// =====================================
+
 let selectedCateringPackageIds = [];
-
-
+let selectedCateringModes = {};
 let memberCateringBalances = [];
 
+// Menghitung jumlah paket berdasarkan ID kategori
+function getCateringCartQuantity(packageId) {
+  return cart.reduce((total, item) => {
+    return String(item.id).startsWith(`catering-${packageId}-`)
+      ? total + Number(item.qty || 0)
+      : total;
+  }, 0);
+}
+
+// Menghitung jumlah kuota yang dipilih
+function getSelectedCateringQuantity(packageId) {
+  const mode = selectedCateringModes[packageId] || "none";
+  const cartQty = getCateringCartQuantity(packageId);
+
+  if (mode === "all") return cartQty;
+  if (mode === "one") return 1;
+
+  return 0;
+}
+
+// Sinkronisasi pilihan kategori lama
+function syncSelectedCateringPackageIds() {
+  selectedCateringPackageIds = memberCateringBalances
+    .filter(balance =>
+      getSelectedCateringQuantity(Number(balance.package_id)) > 0
+    )
+    .map(balance => Number(balance.package_id));
+}
+
+// Memuat saldo kuota Membership
 async function loadMemberCateringBalances() {
   const box = document.getElementById("membership-catering-box");
   const optionsContainer = document.getElementById("membership-catering-options");
@@ -3057,6 +3217,7 @@ async function loadMemberCateringBalances() {
     if (!session?.user) {
       box.hidden = true;
       selectedCateringPackageIds = [];
+      selectedCateringModes = {};
       memberCateringBalances = [];
       return;
     }
@@ -3082,55 +3243,44 @@ async function loadMemberCateringBalances() {
 
     memberCateringBalances = balances || [];
     selectedCateringPackageIds = [];
+    selectedCateringModes = {};
+
     optionsContainer.innerHTML = "";
 
     if (memberCateringBalances.length === 0) {
       optionsContainer.textContent =
         "Belum ada kuota catering yang tersedia. Silakan membeli paket melalui halaman Membership.";
+
       message.textContent = "";
       return;
     }
 
     memberCateringBalances.forEach(balance => {
+      const packageId = Number(balance.package_id);
       const packageName =
         balance.catering_packages?.name || "Paket Catering";
 
-      const label = document.createElement("label");
-      label.style.display = "flex";
-      label.style.alignItems = "center";
-      label.style.gap = "10px";
-      label.style.padding = "11px";
-      label.style.marginBottom = "8px";
-      label.style.border = "1px solid var(--border)";
-      label.style.borderRadius = "8px";
+      const row = document.createElement("div");
 
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.value = String(balance.package_id);
-      checkbox.dataset.packageId = String(balance.package_id);
-      checkbox.style.width = "17px";
-      checkbox.style.height = "17px";
+      row.dataset.packageRow = String(packageId);
+      row.style.padding = "11px";
+      row.style.marginBottom = "8px";
+      row.style.border = "1px solid var(--border)";
+      row.style.borderRadius = "8px";
 
-      const detail = document.createElement("span");
+      const detail = document.createElement("div");
       detail.style.fontSize = "13px";
+      detail.style.fontWeight = "600";
+      detail.style.marginBottom = "8px";
+
       detail.textContent =
         `${packageName} — Sisa ${balance.remaining_quota} dari ${balance.total_purchased} kuota`;
 
-      checkbox.addEventListener("change", () => {
-        const packageId = Number(checkbox.value);
+      const controls = document.createElement("div");
+      controls.dataset.packageControls = "";
 
-        if (checkbox.checked) {
-          if (!selectedCateringPackageIds.includes(packageId)) {
-            selectedCateringPackageIds.push(packageId);
-          }
-        } else {
-          selectedCateringPackageIds =
-            selectedCateringPackageIds.filter(id => id !== packageId);
-        }
-      });
-
-      label.append(checkbox, detail);
-      optionsContainer.appendChild(label);
+      row.append(detail, controls);
+      optionsContainer.appendChild(row);
     });
 
     updateMembershipCateringOptions();
@@ -3140,8 +3290,10 @@ async function loadMemberCateringBalances() {
 
     memberCateringBalances = [];
     selectedCateringPackageIds = [];
+    selectedCateringModes = {};
 
     box.hidden = false;
+
     optionsContainer.textContent =
       "Saldo kuota belum berhasil dimuat. Silakan muat ulang halaman.";
 
@@ -3149,6 +3301,163 @@ async function loadMemberCateringBalances() {
   }
 }
 
+// =====================================
+// VALIDASI KUOTA BERDASARKAN KERANJANG
+// =====================================
+
+function updateMembershipCateringOptions() {
+  const optionsContainer =
+    document.getElementById("membership-catering-options");
+
+  const message =
+    document.getElementById("membership-catering-message");
+
+  if (!optionsContainer) return;
+
+  let hasMatchingPackage = false;
+
+  memberCateringBalances.forEach(balance => {
+    const packageId = Number(balance.package_id);
+    const remaining = Number(balance.remaining_quota);
+    const cartQty = getCateringCartQuantity(packageId);
+
+    const row = optionsContainer.querySelector(
+      `[data-package-row="${packageId}"]`
+    );
+
+    if (!row) return;
+
+    const controls = row.querySelector("[data-package-controls]");
+    if (!controls) return;
+
+    controls.innerHTML = "";
+
+    let mode = selectedCateringModes[packageId] || "none";
+
+    // Batalkan pilihan jika paket tidak ada di keranjang
+    if (cartQty <= 0) {
+      mode = "none";
+      selectedCateringModes[packageId] = "none";
+
+      row.style.opacity = "0.45";
+      row.style.borderColor = "var(--border)";
+    } else {
+      hasMatchingPackage = true;
+
+      row.style.opacity = "1";
+      row.style.borderColor = "var(--border)";
+    }
+
+    // Jika pilihan semua melebihi saldo, batalkan pilihan
+    if (mode === "all" && cartQty > remaining) {
+      mode = "none";
+      selectedCateringModes[packageId] = "none";
+    }
+
+    // =================================
+    // JUMLAH PAKET HANYA 1
+    // TAMPILKAN CHECKBOX BIASA
+    // =================================
+
+    if (cartQty === 1) {
+      const label = document.createElement("label");
+
+      label.style.display = "flex";
+      label.style.alignItems = "center";
+      label.style.gap = "9px";
+      label.style.cursor = "pointer";
+      label.style.fontSize = "13px";
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = mode === "all";
+      checkbox.disabled = remaining < 1;
+
+      const text = document.createElement("span");
+      text.textContent = "Gunakan 1 kuota Membership";
+
+      checkbox.addEventListener("change", () => {
+        selectedCateringModes[packageId] =
+          checkbox.checked ? "all" : "none";
+
+        syncSelectedCateringPackageIds();
+        updateMembershipCateringOptions();
+        renderCart();
+      });
+
+      label.append(checkbox, text);
+      controls.appendChild(label);
+    }
+
+    // =================================
+    // JUMLAH PAKET LEBIH DARI 1
+    // TAMPILKAN PILIHAN
+    // =================================
+
+    else if (cartQty > 1) {
+      const select = document.createElement("select");
+
+      select.style.width = "100%";
+      select.style.padding = "9px";
+      select.style.border = "1px solid var(--border)";
+      select.style.borderRadius = "7px";
+      select.style.background = "var(--cream)";
+      select.style.color = "var(--black)";
+      select.style.fontSize = "13px";
+
+      const options = [
+        {
+          value: "all",
+          text: `Gunakan semua (${cartQty} kuota)`,
+          disabled: remaining < cartQty
+        },
+        {
+          value: "one",
+          text: "Gunakan 1 kuota",
+          disabled: remaining < 1
+        },
+        {
+          value: "none",
+          text: "Tidak menggunakan kuota",
+          disabled: false
+        }
+      ];
+
+      options.forEach(option => {
+        const optionElement = document.createElement("option");
+
+        optionElement.value = option.value;
+        optionElement.textContent = option.disabled
+          ? `${option.text} — saldo tidak cukup`
+          : option.text;
+
+        optionElement.disabled = option.disabled;
+
+        select.appendChild(optionElement);
+      });
+
+      select.value = mode;
+
+      select.addEventListener("change", () => {
+        selectedCateringModes[packageId] = select.value;
+
+        syncSelectedCateringPackageIds();
+        updateMembershipCateringOptions();
+        renderCart();
+      });
+
+      controls.appendChild(select);
+    }
+  });
+
+  syncSelectedCateringPackageIds();
+
+  if (message && memberCateringBalances.length > 0) {
+    message.textContent = hasMatchingPackage
+      ? "Pilih jumlah kuota yang ingin digunakan untuk setiap kategori paket catering."
+      : "Tambahkan paket catering yang sesuai ke keranjang untuk mengaktifkan pilihan kuota.";
+  }
+}
 
 // =====================================
 // VALIDASI KUOTA BERDASARKAN KERANJANG
