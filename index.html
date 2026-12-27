@@ -3872,14 +3872,20 @@ async function loadMenus() {
       );
 
       return {
-        id: Number(menu.id),
-        name: menu.name,
-        category: menu.category,
-        description: menu.description || "",
-        price: Number(menu.price),
-        image_url: menu.image_url || "",
-        emoji: original?.emoji || "🍽️"
-      };
+  id: Number(menu.id),
+  name: menu.name,
+  category: menu.category,
+  description: menu.description || "",
+  price: Number(menu.price),
+  image_url: menu.image_url || "",
+
+  // Pengaturan foto dari Admin WMK
+  image_fit: menu.image_fit || "contain",
+  image_position_x: Number(menu.image_position_x ?? 50),
+  image_position_y: Number(menu.image_position_y ?? 50),
+
+  emoji: original?.emoji || "🍽️"
+};
     });
 
     renderCategories();
