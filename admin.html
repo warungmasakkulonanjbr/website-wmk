@@ -426,8 +426,10 @@ button:disabled { opacity: .6; cursor: not-allowed; }
 
       <small>Format gambar: JPG, PNG, WEBP. Maksimal 50 MB.</small>
 
-      <img id="menuImagePreview" class="image-preview hidden"
-        
+      <img id="menuImagePreview"
+  class="image-preview hidden"
+  alt="Preview foto menu">
+
 <!-- PENGATURAN TAMPILAN FOTO MENU -->
 <div id="menuImageSettings"
   style="border:1px solid #eee;padding:15px;border-radius:10px;margin-bottom:15px;">
@@ -1422,28 +1424,28 @@ async function loadMenus() {
   }
 }
 
-  
 function updateMenuImagePreviewStyle() {
   const preview = document.getElementById("menuImagePreview");
-  const fit = document.getElementById("menuImageFit").value;
-  const x = document.getElementById("menuImagePositionX").value;
-  const y = document.getElementById("menuImagePositionY").value;
+  const fitControl = document.getElementById("menuImageFit");
+  const xControl = document.getElementById("menuImagePositionX");
+  const yControl = document.getElementById("menuImagePositionY");
+  const xValue = document.getElementById("menuImagePositionXValue");
+  const yValue = document.getElementById("menuImagePositionYValue");
+
+  if (!preview || !fitControl || !xControl || !yControl) {
+    return;
+  }
+
+  const fit = fitControl.value;
+  const x = xControl.value;
+  const y = yControl.value;
 
   preview.style.objectFit = fit;
   preview.style.objectPosition = `${x}% ${y}%`;
 
-  document.getElementById("menuImagePositionXValue").textContent = x + "%";
-  document.getElementById("menuImagePositionYValue").textContent = y + "%";
+  if (xValue) xValue.textContent = x + "%";
+  if (yValue) yValue.textContent = y + "%";
 }
-
-document.getElementById("menuImageFit")
-  .addEventListener("change", updateMenuImagePreviewStyle);
-
-document.getElementById("menuImagePositionX")
-  .addEventListener("input", updateMenuImagePreviewStyle);
-
-document.getElementById("menuImagePositionY")
-  .addEventListener("input", updateMenuImagePreviewStyle);
 
 async function saveMenu() {
   const id = document.getElementById("menuId").value;
@@ -1553,10 +1555,19 @@ document.getElementById("menuImagePositionY").value =
   const preview = document.getElementById("menuImagePreview");
 
   if (menu.image_url) {
-    preview.src = menu.image_url;
-    updateMenuImagePreviewStyle();
-    preview.classList.remove("hidden");
-  } else {
+  preview.onload = function() {
+    console.log("Preview foto menu berhasil dimuat.");
+  };
+
+  preview.onerror = function() {
+    console.error("Preview foto gagal dimuat:", menu.image_url);
+    alert("Foto menu gagal dimuat. Periksa URL foto di Supabase.");
+  };
+
+  preview.src = menu.image_url;
+  updateMenuImagePreviewStyle();
+  preview.classList.remove("hidden");
+} else {
     preview.removeAttribute("src");
     preview.classList.add("hidden");
   }
