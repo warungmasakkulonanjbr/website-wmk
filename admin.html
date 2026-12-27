@@ -361,6 +361,42 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <div id="message"></div>
     </div>
 
+    
+<!-- PANEL KUNCI WEBSITE -->
+<div class="card" id="website-lock-panel">
+  <h2>Pengaturan Status Website</h2>
+  <p>Atur apakah pelanggan dapat mengakses website dan melakukan pemesanan.</p>
+
+  <div id="website-lock-status" class="card">
+    Memuat status website...
+  </div>
+
+  <label for="website-lock-title">Judul pesan penguncian</label>
+  <input
+    type="text"
+    id="website-lock-title"
+    placeholder="Mohon Maaf"
+  >
+
+  <label for="website-lock-message">Pesan untuk pelanggan</label>
+  <textarea
+    id="website-lock-message"
+    rows="4"
+    placeholder="Saat ini layanan pemesanan sedang ditutup sementara. Silakan kembali lagi nanti."
+  ></textarea>
+
+  <button type="button" class="danger" onclick="saveWebsiteLock(true)">
+    KUNCI WEBSITE PENJUALAN
+  </button>
+
+  <button type="button" class="success" onclick="saveWebsiteLock(false)">
+    BUKA KEMBALI WEBSITE
+  </button>
+
+  <div id="website-lock-feedback"></div>
+</div>
+<!-- AKHIR PANEL KUNCI WEBSITE -->
+
     <!-- FORM MENU -->
     <div class="card">
       <h3 id="formTitle">Tambah Menu Baru</h3>
@@ -721,6 +757,81 @@ const STORAGE_BUCKET = "wmk-menu-images";
 // LOGIN ADMIN
 // =====================================
 
+  
+// ==========================================
+// PENGATURAN KUNCI WEBSITE PENJUALAN WMK
+// ==========================================
+
+async function loadWebsiteSettings() {
+  const statusEl = document.getElementById("website-lock-status");
+  const titleEl = document.getElementById("website-lock-title");
+  const messageEl = document.getElementById("website-lock-message");
+
+  try {
+    const { data, error } = await db
+      .from("wmk_website_settings")
+      .select("*")
+      .eq("id", "main")
+      .single();
+
+    if (error) throw error;
+
+    titleEl.value = data.lock_title || "Mohon Maaf";
+    messageEl.value = data.lock_message || "";
+
+    if (data.is_sales_locked) {
+      statusEl.innerHTML =
+        '<strong style="color:#b3261e;">WEBSITE SEDANG DIKUNCI</strong>';
+    } else {
+      statusEl.innerHTML =
+        '<strong style="color:#267447;">WEBSITE SEDANG AKTIF</strong>';
+    }
+  } catch (error) {
+    statusEl.textContent = "Gagal memuat pengaturan: " + error.message;
+  }
+}
+
+async function saveWebsiteLock(locked) {
+  const feedbackEl = document.getElementById("website-lock-feedback");
+  const title = document.getElementById("website-lock-title").value.trim();
+  const message = document.getElementById("website-lock-message").value.trim();
+
+  if (!title || !message) {
+    feedbackEl.textContent = "Judul dan pesan wajib diisi.";
+    return;
+  }
+
+  const confirmation = locked
+    ? "Yakin ingin mengunci seluruh website penjualan WMK?"
+    : "Yakin ingin membuka kembali website penjualan WMK?";
+
+  if (!confirm(confirmation)) return;
+
+  feedbackEl.textContent = "Menyimpan pengaturan...";
+
+  try {
+    const { error } = await db
+      .from("wmk_website_settings")
+      .update({
+        is_sales_locked: locked,
+        lock_title: title,
+        lock_message: message,
+        updated_at: new Date().toISOString()
+      })
+      .eq("id", "main");
+
+    if (error) throw error;
+
+    feedbackEl.textContent = locked
+      ? "Website penjualan berhasil dikunci."
+      : "Website penjualan berhasil dibuka kembali.";
+
+    await loadWebsiteSettings();
+  } catch (error) {
+    feedbackEl.textContent = "Gagal menyimpan: " + error.message;
+  }
+}
+
 async function login() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
@@ -775,6 +886,7 @@ loadOrders();
 loadMonthlyOrders();
 loadSalesChart();
 loadAnnouncements();
+loadWebsiteSettings();
 }
 
 // =====================================
