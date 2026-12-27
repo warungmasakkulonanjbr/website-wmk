@@ -486,25 +486,46 @@ body.dark .intro-highlight h3 {
 }
 
 .menu-card {
+  position: relative;
   overflow: hidden;
-  background: var(--surface);
+  background-color: var(--surface);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--shadow);
   transition: .25s;
+  isolation: isolate;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
 .menu-card:hover {
   transform: translateY(-5px);
 }
+  .menu-info {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: 17px;
+  margin-top: auto;
+  color: #fff;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.25),
+    rgba(0, 0, 0, 0.88)
+  );
+}
+
+.menu-info * {
+  color: #fff;
+}
 
 .menu-image {
-  height: 175px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(135deg, #f5dfb7, #fff1d9);
-  overflow: hidden;
-  font-size: 65px;
+  display: none;
 }
 
 .menu-image img {
@@ -2181,29 +2202,18 @@ function renderMenus() {
     const card = document.createElement("article");
     card.className = "menu-card";
 
-    const image = document.createElement("div");
-    image.className = "menu-image";
+    // Foto menu sebagai background seluruh kartu
+card.style.position = "relative";
+card.style.background = "var(--surface)";
 
-    if (menu.image_url) {
-  const img = document.createElement("img");
-  img.src = menu.image_url;
-  img.alt = menu.name;
-  img.loading = "lazy";
-
-  // Pengaturan tampilan foto dari Supabase
-  img.style.objectFit = menu.image_fit || "contain";
-
-  img.style.objectPosition =
+if (menu.image_url) {
+  card.style.backgroundImage = `url("${menu.image_url}")`;
+  card.style.backgroundSize = menu.image_fit || "contain";
+  card.style.backgroundPosition =
     `${menu.image_position_x ?? 50}% ${menu.image_position_y ?? 50}%`;
-
-  img.onerror = () => {
-    image.innerHTML = "";
-    image.textContent = menu.emoji || "🍽️";
-  };
-
-  image.appendChild(img);
+  card.style.backgroundRepeat = "no-repeat";
 } else {
-  image.textContent = menu.emoji || "🍽️";
+  card.style.backgroundImage = "none";
 }
 
     const info = document.createElement("div");
@@ -2263,8 +2273,8 @@ if (laukSelect) {
 } else {
   info.append(category, name, description, bottom);
 }
-    card.append(image, info);
-    container.appendChild(card);
+    card.append(info);
+container.appendChild(card);
   });
 }
 
