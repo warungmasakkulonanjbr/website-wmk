@@ -3202,6 +3202,41 @@ async function deleteAnnouncement(id) {
 // AKHIR PENGELOLAAN PENGUMUMAN WMK
 // =============================================
 
+  // =====================================
+// EVENT LISTENER PENGATURAN FOTO MENU
+// =====================================
+
+const menuImageFitControl =
+  document.getElementById("menuImageFit");
+
+const menuImagePositionXControl =
+  document.getElementById("menuImagePositionX");
+
+const menuImagePositionYControl =
+  document.getElementById("menuImagePositionY");
+
+if (menuImageFitControl) {
+  menuImageFitControl.addEventListener(
+    "change",
+    updateMenuImagePreviewStyle
+  );
+}
+
+if (menuImagePositionXControl) {
+  menuImagePositionXControl.addEventListener(
+    "input",
+    updateMenuImagePreviewStyle
+  );
+}
+
+if (menuImagePositionYControl) {
+  menuImagePositionYControl.addEventListener(
+    "input",
+    updateMenuImagePreviewStyle
+  );
+}
+
+// =====================================
 checkAdmin();
 </script>
 
