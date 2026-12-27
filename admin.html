@@ -427,6 +427,39 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <small>Format gambar: JPG, PNG, WEBP. Maksimal 50 MB.</small>
 
       <img id="menuImagePreview" class="image-preview hidden"
+        
+<!-- PENGATURAN TAMPILAN FOTO MENU -->
+<div id="menuImageSettings"
+  style="border:1px solid #eee;padding:15px;border-radius:10px;margin-bottom:15px;">
+
+  <h4>Pengaturan Tampilan Foto</h4>
+
+  <label>Mode Tampilan Foto</label>
+  <select id="menuImageFit">
+    <option value="contain">Foto Utuh (Tidak Terpotong)</option>
+    <option value="cover">Isi Kotak (Bisa Terpotong)</option>
+  </select>
+
+  <label>
+    Posisi Horizontal:
+    <span id="menuImagePositionXValue">50%</span>
+  </label>
+  <input type="range" id="menuImagePositionX"
+    min="0" max="100" value="50">
+
+  <label>
+    Posisi Vertikal:
+    <span id="menuImagePositionYValue">50%</span>
+  </label>
+  <input type="range" id="menuImagePositionY"
+    min="0" max="100" value="50">
+
+  <small>
+    Geser pengaturan untuk menentukan bagian foto yang ingin ditampilkan.
+  </small>
+</div>
+<!-- AKHIR PENGATURAN FOTO -->
+
         alt="Preview foto menu">
 
       <button onclick="saveMenu()">Simpan Menu</button>
@@ -1389,6 +1422,29 @@ async function loadMenus() {
   }
 }
 
+  
+function updateMenuImagePreviewStyle() {
+  const preview = document.getElementById("menuImagePreview");
+  const fit = document.getElementById("menuImageFit").value;
+  const x = document.getElementById("menuImagePositionX").value;
+  const y = document.getElementById("menuImagePositionY").value;
+
+  preview.style.objectFit = fit;
+  preview.style.objectPosition = `${x}% ${y}%`;
+
+  document.getElementById("menuImagePositionXValue").textContent = x + "%";
+  document.getElementById("menuImagePositionYValue").textContent = y + "%";
+}
+
+document.getElementById("menuImageFit")
+  .addEventListener("change", updateMenuImagePreviewStyle);
+
+document.getElementById("menuImagePositionX")
+  .addEventListener("input", updateMenuImagePreviewStyle);
+
+document.getElementById("menuImagePositionY")
+  .addEventListener("input", updateMenuImagePreviewStyle);
+
 async function saveMenu() {
   const id = document.getElementById("menuId").value;
   const name = document.getElementById("menuName").value.trim();
@@ -1430,12 +1486,22 @@ async function saveMenu() {
       imageUrl = await uploadMenuImage(imageFile);
     }
 
-    const values = {
-      name,
-      category,
-      price,
-      description,
-      image_url: imageUrl || null
+    
+const values = {
+  name,
+  category,
+  price,
+  description,
+  image_url: imageUrl || null,
+  image_fit: document.getElementById("menuImageFit").value,
+  image_position_x: Number(
+    document.getElementById("menuImagePositionX").value
+  ),
+  image_position_y: Number(
+    document.getElementById("menuImagePositionY").value
+  )
+};
+
     };
 
     let result;
@@ -1474,6 +1540,15 @@ function editMenu(menu) {
 
   document.getElementById("menuImageUrl").value =
     menu.image_url || "";
+  
+document.getElementById("menuImageFit").value =
+  menu.image_fit || "contain";
+
+document.getElementById("menuImagePositionX").value =
+  menu.image_position_x ?? 50;
+
+document.getElementById("menuImagePositionY").value =
+  menu.image_position_y ?? 50;
 
   document.getElementById("menuImage").value = "";
 
@@ -1481,6 +1556,7 @@ function editMenu(menu) {
 
   if (menu.image_url) {
     preview.src = menu.image_url;
+    updateMenuImagePreviewStyle();
     preview.classList.remove("hidden");
   } else {
     preview.removeAttribute("src");
@@ -1499,6 +1575,12 @@ function resetMenuForm() {
   document.getElementById("menuDescription").value = "";
   document.getElementById("menuImage").value = "";
   document.getElementById("menuImageUrl").value = "";
+  
+document.getElementById("menuImageFit").value = "contain";
+document.getElementById("menuImagePositionX").value = 50;
+document.getElementById("menuImagePositionY").value = 50;
+
+updateMenuImagePreviewStyle();
 
   const preview = document.getElementById("menuImagePreview");
   preview.removeAttribute("src");
