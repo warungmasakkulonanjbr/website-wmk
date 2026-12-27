@@ -1077,11 +1077,22 @@ console.log("Nomor akun login:", user.phone);
       }
 
       // Ambil data membership dan poin
-      const { data: membership, error: membershipError } = await db
-        .from("memberships")
-        .select("points, membership_status, member_number")
-        .eq("user_id", user.id)
-        .maybeSingle();
+const { data: membership, error: membershipError } = await db
+  .from("memberships")
+  .select(`
+    points,
+    membership_status,
+    member_number,
+    points_cycle_started_at,
+    points_expires_at,
+    post50_redemption_at,
+    post50_reactivation_deadline,
+    post50_reactivated_at
+  `)
+  .eq("user_id", user.id)
+  .maybeSingle();
+
+if (membershipError) throw membershipError;
 
       if (membershipError) throw membershipError;
 
@@ -1338,10 +1349,73 @@ function setupRewardRedemption() {
 }
   
   // =====================================
-  // MENAMPILKAN DATA DASHBOARD
-  // =====================================
+// INFORMASI MASA BERLAKU POIN
+// =====================================
 
-  function renderDashboard(data) {
+function renderPointsValidity(membership, points) {
+  const info = document.getElementById("pointsValidityInfo");
+  if (!info) return;
+
+  const expiry = membership?.points_expires_at;
+  const redemption = membership?.post50_redemption_at;
+  const deadline = membership?.post50_reactivation_deadline;
+  const reactivated = membership?.post50_reactivated_at;
+
+  if (!points || !expiry) {
+    info.innerHTML = `
+      <div class="validity-title">Masa Berlaku Poin</div>
+      <div class="validity-note">
+        Masa berlaku dimulai setelah mendapatkan poin pertama.
+      </div>
+    `;
+    return;
+  }
+
+  const expiryDate = new Date(expiry);
+  const now = new Date();
+  const remaining = Math.ceil(
+    (expiryDate - now) / 86400000
+  );
+
+  let note = "";
+
+  if (remaining <= 0) {
+    note = "Masa berlaku poin telah berakhir. Poin menunggu proses reset sistem. Voucher dan kuota reward yang sudah diperoleh tetap menjadi hak member.";
+  } else if (redemption && !reactivated && deadline &&
+             new Date(deadline) > now) {
+    note = "Kamu telah menukarkan reward 50 poin. Lakukan transaksi berikutnya minimal Rp13.000 sebelum batas waktu untuk mendapatkan perpanjangan 60 hari.";
+  } else if (redemption && !reactivated && deadline &&
+             new Date(deadline) <= now) {
+    note = "Kesempatan perpanjangan setelah penukaran 50 poin telah berakhir.";
+  } else if (redemption && reactivated) {
+    note = "Perpanjangan 60 hari sudah digunakan. Untuk mendapatkan kesempatan berikutnya, tukarkan reward 50 poin kembali.";
+  } else {
+    note = "Penukaran reward 10, 20, dan 30 poin tidak memperpanjang masa berlaku. Perpanjangan hanya melalui reward 50 poin dan transaksi berikutnya.";
+  }
+
+  info.innerHTML = `
+    <div class="validity-title">Masa Berlaku Poin</div>
+    <div class="validity-date">
+      Berakhir: ${expiryDate.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      })}
+    </div>
+    <div class="validity-note">${note}</div>
+    <div class="validity-note">
+      ${remaining > 0
+        ? `Sisa masa berlaku: ${remaining} hari`
+        : "Masa berlaku telah berakhir"}
+    </div>
+  `;
+}
+
+// =====================================
+// MENAMPILKAN DATA DASHBOARD
+// =====================================
+
+function renderDashboard(data) {
 
     const {
   member,
