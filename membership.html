@@ -326,6 +326,44 @@
 </head>
 
 <body>
+  
+<!-- LAYAR PENGUNCIAN MEMBERSHIP WMK -->
+<div id="sales-lock-screen" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:999999;
+  background:#641b20;
+  color:#ffffff;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:24px;
+  box-sizing:border-box;
+">
+  <div style="max-width:600px;">
+    <h1 id="sales-lock-title" style="
+      font-size:32px;
+      margin-bottom:18px;
+      color:#f5ca45;
+    ">Mohon Maaf</h1>
+
+    <p id="sales-lock-message" style="
+      font-size:17px;
+      line-height:1.7;
+      margin:0;
+    ">
+      Saat ini layanan pemesanan sedang ditutup sementara.
+      Silakan kembali lagi nanti.
+    </p>
+
+    <p style="margin-top:30px;font-size:13px;opacity:0.8;">
+      Warung Masak Kulonan · Rasa Kulonan, Kaya ing Omah
+    </p>
+  </div>
+</div>
+<!-- AKHIR LAYAR PENGUNCIAN MEMBERSHIP -->
+
 
 <div class="container">
 
@@ -671,6 +709,43 @@
   const SUPABASE_KEY = "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
 
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  
+// ==========================================
+// PEMERIKSA STATUS KUNCI WEBSITE WMK
+// ==========================================
+
+async function loadSalesLock() {
+  const lockScreen = document.getElementById("sales-lock-screen");
+  const lockTitle = document.getElementById("sales-lock-title");
+  const lockMessage = document.getElementById("sales-lock-message");
+
+  if (!lockScreen || !lockTitle || !lockMessage) return;
+
+  try {
+    const { data, error } = await db
+      .from("wmk_website_settings")
+      .select("is_sales_locked, lock_title, lock_message")
+      .eq("id", "main")
+      .single();
+
+    if (error) throw error;
+
+    if (data.is_sales_locked) {
+      lockTitle.textContent = data.lock_title || "Mohon Maaf";
+      lockMessage.textContent =
+        data.lock_message ||
+        "Saat ini layanan pemesanan sedang ditutup sementara.";
+
+      lockScreen.style.display = "flex";
+      document.body.style.overflow = "hidden";
+    } else {
+      lockScreen.style.display = "none";
+      document.body.style.overflow = "";
+    }
+  } catch (error) {
+    console.error("Gagal memeriksa status kunci Membership:", error);
+  }
+}
 
 const ADMIN_WHATSAPP = "6285196607388";
 
@@ -1724,6 +1799,7 @@ document.querySelectorAll(".review-order-button").forEach(button => {
     }
   }
 
+  loadSalesLock();
   checkSession();
 
   
