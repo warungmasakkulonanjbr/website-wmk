@@ -291,20 +291,37 @@
   font-weight: bold;
 }
 
-@media(max-width: 650px) {
+@media (max-width: 650px) {
   .purchase-form {
     grid-template-columns: 1fr;
   }
-}
 
-    @media(max-width: 650px) {
-      body { padding: 10px; }
-      .container { padding: 18px; margin: 10px auto; }
-      .stats { grid-template-columns: 1fr; gap: 9px; }
-      .profile-grid { grid-template-columns: 1fr; }
-      .reward-grid { grid-template-columns: 1fr; }
-      .data-item { align-items: flex-start; }
-    }
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    padding: 18px;
+    margin: 10px auto;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .reward-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .data-item {
+    align-items: flex-start;
+  }
+}
   </style>
 </head>
 
@@ -384,10 +401,14 @@
 
       <div class="stats">
         <div class="stat-card">
-          <div>⭐</div>
-          <div class="number" id="pointsBalance">0</div>
-          <small>Total poin tersedia</small>
-        </div>
+  <div>⭐</div>
+  <div class="number" id="pointsBalance">0</div>
+  <small>Total poin tersedia</small>
+
+  <div id="pointsValidityInfo" class="points-validity">
+    <div class="validity-loading">Memuat informasi masa berlaku...</div>
+  </div>
+</div>
 
         <div class="stat-card">
           <div>🍱</div>
@@ -1348,6 +1369,8 @@ function setupRewardRedemption() {
       "Nomor Member: " + (member.member_number || membership?.member_number || "-");
 
     document.getElementById("pointsBalance").textContent = points.toLocaleString("id-ID");
+    // Tampilkan informasi masa berlaku poin
+renderPointsValidity(membership, points);
 
     const remaining = balances.reduce(
       (sum, item) => sum + Number(item.remaining_quota || 0), 0
