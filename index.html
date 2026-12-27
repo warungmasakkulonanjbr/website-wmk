@@ -510,7 +510,9 @@ body.dark .intro-highlight h3 {
 .menu-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center;
+  display: block;
 }
 
 .menu-info {
@@ -2183,18 +2185,26 @@ function renderMenus() {
     image.className = "menu-image";
 
     if (menu.image_url) {
-      const img = document.createElement("img");
-      img.src = menu.image_url;
-      img.alt = menu.name;
-      img.loading = "lazy";
-      img.onerror = () => {
-        image.innerHTML = "";
-        image.textContent = menu.emoji || "🍽️";
-      };
-      image.appendChild(img);
-    } else {
-      image.textContent = menu.emoji || "🍽️";
-    }
+  const img = document.createElement("img");
+  img.src = menu.image_url;
+  img.alt = menu.name;
+  img.loading = "lazy";
+
+  // Pengaturan tampilan foto dari Supabase
+  img.style.objectFit = menu.image_fit || "contain";
+
+  img.style.objectPosition =
+    `${menu.image_position_x ?? 50}% ${menu.image_position_y ?? 50}%`;
+
+  img.onerror = () => {
+    image.innerHTML = "";
+    image.textContent = menu.emoji || "🍽️";
+  };
+
+  image.appendChild(img);
+} else {
+  image.textContent = menu.emoji || "🍽️";
+}
 
     const info = document.createElement("div");
     info.className = "menu-info";
