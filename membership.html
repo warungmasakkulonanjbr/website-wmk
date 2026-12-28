@@ -346,6 +346,40 @@
   color: #65470b;
   margin: 5px 0;
 }
+
+    
+.history-dropdown summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  font-weight: bold;
+  color: #781d29;
+  font-size: 18px;
+  padding: 2px 0;
+}
+
+.history-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.dropdown-arrow {
+  font-size: 13px;
+  transition: transform 0.2s ease;
+}
+
+.history-dropdown[open] .dropdown-arrow {
+  transform: rotate(180deg);
+}
+
+.history-dropdown #orderList {
+  margin-top: 16px;
+}
+    .history-dropdown #pointsHistory {
+  margin-top: 16px;
+}
+
   </style>
 </head>
 
@@ -587,12 +621,19 @@
   </div>
 </div>
 
-    <div class="section">
-  <h3>🧾 Riwayat Pesanan</h3>
+   
+<div class="section history-section">
+  <details class="history-dropdown">
+    <summary>
+      <span>🧾 Riwayat Pesanan</span>
+      <span class="dropdown-arrow">▼</span>
+    </summary>
 
-  <div id="orderList" class="data-list">
-    <div class="empty">Memuat riwayat pesanan...</div>
-  </div>
+    <div id="orderList" class="data-list">
+      <div class="empty">Memuat riwayat pesanan...</div>
+    </div>
+  </details>
+</div>
 
   <!-- FORM REVIEW PESANAN -->
   <div id="reviewFormArea" style="display:none; margin-top:20px;">
@@ -642,12 +683,19 @@
   <!-- AKHIR FORM REVIEW -->
 
 </div>
-      <div class="section">
-        <h3>⭐ Riwayat Poin</h3>
-        <div id="pointsHistory" class="data-list">
-          <div class="empty">Memuat riwayat poin...</div>
-        </div>
-      </div>
+      
+<div class="section history-section">
+  <details class="history-dropdown">
+    <summary>
+      <span>⭐ Riwayat Poin</span>
+      <span class="dropdown-arrow">▼</span>
+    </summary>
+
+    <div id="pointsHistory" class="data-list">
+      <div class="empty">Memuat riwayat poin...</div>
+    </div>
+  </details>
+</div>
 
       <div class="section">
         <h3>📋 Riwayat Kuota Catering</h3>
