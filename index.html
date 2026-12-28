@@ -1468,6 +1468,30 @@ footer p {
 .menu-card.scroll-reveal.is-visible:hover {
   transform: translateY(-5px);
 }
+
+  /* LAPISAN FOTO MENU */
+.menu-photo-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: transform 0.5s ease;
+}
+
+/* ZOOM HALUS FOTO MENU */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .menu-card:hover .menu-photo-layer {
+    transform: scale(1.06);
+  }
+}
+
+  /* ZOOM FOTO SAAT DISENTUH DI HP */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .menu-card:active .menu-photo-layer {
+    transform: scale(1.06);
+  }
+}
   
 </style>
 </head>
@@ -2255,6 +2279,7 @@ function renderMenus() {
     // LAPISAN FOTO MENU
 card.style.position = "relative";
 card.style.background = "var(--surface)";
+card.style.overflow = "hidden";
 
 const photo = document.createElement("div");
 photo.className = "menu-photo-layer";
@@ -2271,7 +2296,9 @@ if (menu.image_url) {
 card.appendChild(photo);
 
     const info = document.createElement("div");
-    info.className = "menu-info";
+info.className = "menu-info";
+info.style.position = "relative";
+info.style.zIndex = "1";
 
     const category = document.createElement("span");
     category.className = "menu-category";
