@@ -277,7 +277,63 @@ button:disabled { opacity: .6; cursor: not-allowed; }
   background: #fee2e2;
   color: #991b1b;
 }
+  
+/* =====================================
+   DROPDOWN ADMIN WMK
+===================================== */
 
+.admin-dropdown {
+  padding: 0;
+  overflow: hidden;
+}
+
+.admin-dropdown > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 20px 22px;
+  font-size: 17px;
+  font-weight: bold;
+  color: #721f26;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-dropdown > summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-dropdown > summary::after {
+  content: "+";
+  font-size: 24px;
+  font-weight: bold;
+  color: #a52b31;
+}
+
+.admin-dropdown[open] > summary::after {
+  content: "−";
+}
+
+.admin-dropdown > summary:hover {
+  background: #fff8ed;
+}
+
+.admin-dropdown-content {
+  padding: 0 22px 22px;
+}
+
+@media(max-width:600px) {
+  .admin-dropdown > summary {
+    padding: 17px 16px;
+    font-size: 15px;
+  }
+
+  .admin-dropdown-content {
+    padding: 0 16px 18px;
+  }
+}
+  
 @media(max-width:600px) {
   .voucher-form-grid {
     grid-template-columns: 1fr;
@@ -1602,6 +1658,63 @@ updateMenuImagePreviewStyle();
     "Tambah Menu Baru";
 }
 
+  // =====================================
+// DROPDOWN ADMIN WMK
+// =====================================
+
+function initializeAdminDropdowns() {
+  const allowedTitles = new Set([
+    "Pengaturan Status Website",
+    "Tambah Menu Baru",
+    "Daftar Menu",
+    "⭐ Moderasi Review Pelanggan",
+    "Daftar Member WMK",
+    "🛒 Pembelian Paket Catering",
+    "📢 Pengumuman WMK",
+    "Rekap Omzet Harian",
+    "Rekap Omzet Bulanan",
+    "Grafik Penjualan WMK Tahun 2027",
+    "Daftar Pesanan",
+    "Buat Voucher Baru",
+    "Daftar Voucher & Promo"
+  ]);
+
+  const cards = Array.from(
+    document.querySelectorAll("#dashboard > .card")
+  );
+
+  cards.forEach(card => {
+    const heading = card.querySelector(":scope > h2, :scope > h3");
+
+    if (!heading) return;
+
+    const title = heading.textContent.trim();
+
+    if (!allowedTitles.has(title)) return;
+
+    const dropdown = document.createElement("details");
+    dropdown.className = card.className + " admin-dropdown";
+    dropdown.id = card.id;
+
+    const summary = document.createElement("summary");
+    summary.textContent = title;
+
+    const content = document.createElement("div");
+    content.className = "admin-dropdown-content";
+
+    heading.classList.add("admin-dropdown-internal-title");
+
+    while (card.firstChild) {
+      content.appendChild(card.firstChild);
+    }
+
+    dropdown.appendChild(summary);
+    dropdown.appendChild(content);
+
+    card.replaceWith(dropdown);
+  });
+}
+  
 async function toggleMenu(menu) {
   const { error } = await db.from("wmk_menus")
     .update({ is_available: !menu.is_available })
@@ -3240,6 +3353,7 @@ if (menuImagePositionYControl) {
 }
 
 // =====================================
+initializeAdminDropdowns();
 checkAdmin();
 </script>
 
