@@ -8,6 +8,31 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
+  
+.password-reminder {
+  margin-top: 15px;
+  padding: 14px 16px;
+  background: #fff4d6;
+  border: 1px solid #e8bd55;
+  border-left: 5px solid #d99b19;
+  border-radius: 10px;
+  color: #65470b;
+  text-align: left;
+  line-height: 1.6;
+  font-size: 13px;
+}
+
+.password-reminder strong {
+  display: block;
+  color: #754d08;
+  margin-bottom: 6px;
+}
+
+.password-reminder p {
+  color: #65470b;
+  margin: 5px 0;
+}
+
   <style>
     * { box-sizing: border-box; }
 
@@ -431,11 +456,28 @@
 
     <div id="dashboardContent" style="display:none">
 
-      <div class="dashboard-header">
-        <h2>Halo, <span id="memberName">Member WMK</span>! 👋</h2>
-        <p>Selamat datang di Dashboard Membership WMK.</p>
-        <p id="memberNumber">Nomor Member: -</p>
-      </div>
+      
+<div class="dashboard-header">
+  <h2>Halo, <span id="memberName">Member WMK</span>! 👋</h2>
+  <p>Selamat datang di Dashboard Membership WMK.</p>
+  <p id="memberNumber">Nomor Member: -</p>
+
+  <div class="password-reminder">
+    <strong>⚠️ PENTING! SIMPAN PASSWORD MEMBERSHIP ANDA</strong>
+    <p>
+      Demi keamanan akun Membership Warung Masak Kulonan,
+      harap ingat dan simpan baik-baik password Membership Anda.
+    </p>
+    <p>
+      Saat ini belum tersedia fitur lupa atau pengaturan ulang password.
+      Pendaftaran Membership juga tidak menggunakan verifikasi OTP.
+    </p>
+    <strong>
+      Pastikan password tersimpan dengan aman agar Anda tidak kehilangan
+      akses ke akun Membership WMK.
+    </strong>
+  </div>
+</div>
 
       <div class="stats">
         <div class="stat-card">
