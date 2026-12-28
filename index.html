@@ -1528,6 +1528,25 @@ footer p {
     transition: none;
   }
 }
+
+  /* PERAPIAN KHUSUS KARTU PAKET CATERING */
+.catering-card .menu-info {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.catering-card .menu-category {
+  min-height: 18px;
+}
+
+.catering-card .menu-description {
+  min-height: 42px;
+}
+
+.catering-card .menu-price {
+  margin-top: 8px;
+}
   
 </style>
 </head>
@@ -4077,7 +4096,7 @@ function renderCatering() {
 
   cateringPackages.forEach((pkg, index) => {
     const card = document.createElement("article");
-    card.className = "menu-card";
+        card.className = "menu-card catering-card";
 
     const info = document.createElement("div");
     info.className = "menu-info";
