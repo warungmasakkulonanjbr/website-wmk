@@ -2252,19 +2252,23 @@ function renderMenus() {
     const card = document.createElement("article");
     card.className = "menu-card";
 
-    // Foto menu sebagai background seluruh kartu
+    // LAPISAN FOTO MENU
 card.style.position = "relative";
 card.style.background = "var(--surface)";
 
+const photo = document.createElement("div");
+photo.className = "menu-photo-layer";
+photo.setAttribute("aria-hidden", "true");
+
 if (menu.image_url) {
-  card.style.backgroundImage = `url("${menu.image_url}")`;
-  card.style.backgroundSize = menu.image_fit || "contain";
-  card.style.backgroundPosition =
+  photo.style.backgroundImage = `url("${menu.image_url}")`;
+  photo.style.backgroundSize = menu.image_fit || "contain";
+  photo.style.backgroundPosition =
     `${menu.image_position_x ?? 50}% ${menu.image_position_y ?? 50}%`;
-  card.style.backgroundRepeat = "no-repeat";
-} else {
-  card.style.backgroundImage = "none";
+  photo.style.backgroundRepeat = "no-repeat";
 }
+
+card.appendChild(photo);
 
     const info = document.createElement("div");
     info.className = "menu-info";
