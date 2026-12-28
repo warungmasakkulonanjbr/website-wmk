@@ -1527,7 +1527,8 @@ function setupRewardRedemption() {
   });
 }
   
-  // =====================================
+  
+// =====================================
 // INFORMASI MASA BERLAKU POIN
 // =====================================
 
@@ -1536,9 +1537,11 @@ function renderPointsValidity(membership, points) {
   if (!info) return;
 
   const expiry = membership?.points_expires_at;
-  const redemption = membership?.post50_redemption_at;
-  const deadline = membership?.post50_reactivation_deadline;
-  const reactivated = membership?.post50_reactivated_at;
+  const pendingDays = Number(
+    membership?.pending_reward_extension_days || 0
+  );
+  const pendingDeadline =
+    membership?.pending_reward_extension_deadline;
 
   if (!points || !expiry) {
     info.innerHTML = `
@@ -1556,20 +1559,37 @@ function renderPointsValidity(membership, points) {
     (expiryDate - now) / 86400000
   );
 
+  const deadlineDate = pendingDeadline
+    ? new Date(pendingDeadline)
+    : null;
+
+  const pendingStillValid =
+    pendingDays > 0 &&
+    deadlineDate &&
+    deadlineDate > now;
+
   let note = "";
 
   if (remaining <= 0) {
     note = "Masa berlaku poin telah berakhir. Poin menunggu proses reset sistem. Voucher dan kuota reward yang sudah diperoleh tetap menjadi hak member.";
-  } else if (redemption && !reactivated && deadline &&
-             new Date(deadline) > now) {
-    note = "Kamu telah menukarkan reward 50 poin. Lakukan transaksi berikutnya minimal Rp13.000 sebelum batas waktu untuk mendapatkan perpanjangan 60 hari.";
-  } else if (redemption && !reactivated && deadline &&
-             new Date(deadline) <= now) {
-    note = "Kesempatan perpanjangan setelah penukaran 50 poin telah berakhir.";
-  } else if (redemption && reactivated) {
-    note = "Perpanjangan 60 hari sudah digunakan. Untuk mendapatkan kesempatan berikutnya, tukarkan reward 50 poin kembali.";
+  } else if (pendingStillValid) {
+    note = `
+      Kamu memiliki tambahan masa berlaku sebanyak
+      <strong>${pendingDays} hari</strong> yang masih menunggu aktivasi.
+      Lakukan transaksi berikutnya minimal Rp13.000 atau gunakan
+      kuota Catering Lauk Lengkap, Catering Nasi Hemat, atau
+      Catering Nasi Lengkap sebelum masa berlaku poin berakhir.
+      Seluruh tambahan hari akan aktif sekaligus setelah transaksi
+      yang memenuhi syarat.
+    `;
   } else {
-    note = "Penukaran reward 10, 20, dan 30 poin tidak memperpanjang masa berlaku. Perpanjangan hanya melalui reward 50 poin dan transaksi berikutnya.";
+    note = `
+      Setiap penukaran reward menambah akumulasi masa berlaku poin:
+      Reward 10 poin +10 hari, reward 20 poin +20 hari,
+      reward 30 poin +30 hari, dan reward 50 poin +60 hari.
+      Tambahan hari akan aktif setelah transaksi berikutnya
+      minimal Rp13.000 atau penggunaan kuota catering yang memenuhi syarat.
+    `;
   }
 
   info.innerHTML = `
