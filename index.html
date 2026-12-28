@@ -1492,6 +1492,42 @@ footer p {
     transform: scale(1.06);
   }
 }
+
+  /* ANIMASI INTERAKTIF TOMBOL TAMBAH */
+.add-btn {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+}
+
+/* Efek saat kursor diarahkan */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .add-btn:hover {
+    transform: translateY(-3px);
+    filter: brightness(1.08);
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.18);
+  }
+}
+
+/* Efek saat tombol ditekan */
+.add-btn:active {
+  transform: scale(0.96);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+}
+
+/* Efek fokus untuk aksesibilitas */
+.add-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Menghormati pengaturan minim animasi */
+@media (prefers-reduced-motion: reduce) {
+  .add-btn {
+    transition: none;
+  }
+}
   
 </style>
 </head>
