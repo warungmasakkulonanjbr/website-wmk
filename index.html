@@ -1547,7 +1547,193 @@ footer p {
 .catering-card .menu-price {
   margin-top: 8px;
 }
+
   
+/* =====================================
+   WMK LIVING MASCOT
+===================================== */
+
+.wmk-living-mascot {
+  position: fixed;
+  right: 18px;
+  bottom: 15px;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.wmk-mascot-button {
+  width: 125px;
+  height: 125px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  animation: wmkMascotFloat 3s ease-in-out infinite;
+}
+
+.wmk-mascot-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-image: url("maskot-wmk-sheet.webp.png");
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+  background-position: 0% 0%;
+  filter: drop-shadow(0 5px 7px rgba(0,0,0,.18));
+}
+
+@keyframes wmkMascotFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.wmk-mascot-bubble {
+  max-width: 210px;
+  padding: 11px 15px;
+  margin-bottom: 4px;
+  border-radius: 15px 15px 3px 15px;
+  background: white;
+  color: #421216;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: 0 4px 18px rgba(0,0,0,.13);
+}
+
+.wmk-mascot-chat {
+  position: absolute;
+  right: 0;
+  bottom: 135px;
+  width: min(350px, calc(100vw - 28px));
+  height: 430px;
+  max-height: calc(100dvh - 180px);
+  background: #fff8ed;
+  border: 1px solid #eadfd2;
+  border-radius: 17px;
+  box-shadow: 0 10px 35px rgba(0,0,0,.2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.wmk-mascot-chat[hidden],
+.wmk-mascot-bubble[hidden] {
+  display: none !important;
+}
+
+.wmk-chat-header {
+  padding: 15px;
+  background: #641b20;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wmk-chat-header strong {
+  color: #f5ca45;
+  font-size: 15px;
+}
+
+.wmk-chat-header small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #f5e5dc;
+}
+
+.wmk-chat-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff20;
+  color: white;
+  font-size: 20px;
+}
+
+.wmk-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wmk-chat-message {
+  max-width: 85%;
+  padding: 11px 13px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.wmk-chat-message.bot {
+  align-self: flex-start;
+  background: white;
+  color: #421216;
+  border: 1px solid #eadfd2;
+}
+
+.wmk-chat-message.user {
+  align-self: flex-end;
+  background: #641b20;
+  color: white;
+}
+
+.wmk-chat-form {
+  display: flex;
+  gap: 7px;
+  padding: 12px;
+  background: white;
+  border-top: 1px solid #eadfd2;
+}
+
+.wmk-chat-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #eadfd2;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.wmk-chat-form button {
+  padding: 10px 14px;
+  border: none;
+  border-radius: 9px;
+  background: #641b20;
+  color: white;
+  font-weight: 800;
+}
+
+@media(max-width: 600px) {
+  .wmk-living-mascot {
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .wmk-mascot-button {
+    width: 105px;
+    height: 105px;
+  }
+
+  .wmk-mascot-chat {
+    bottom: 112px;
+    right: 0;
+  }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  .wmk-mascot-button {
+    animation: none;
+  }
+}
+
 </style>
 </head>
 
@@ -2060,6 +2246,67 @@ footer p {
   <hr class="footer-line">
   <p>© <span id="year"></span> Warung Masak Kulonan. All Rights Reserved.</p>
 </footer>
+
+  
+<!-- WMK LIVING MASCOT -->
+<div class="wmk-living-mascot" id="wmkLivingMascot">
+
+  <div class="wmk-mascot-chat" id="wmkMascotChat" hidden>
+
+    <div class="wmk-chat-header">
+      <div>
+        <strong>Mbak Kulonan</strong>
+        <small>Asisten Warung Masak Kulonan</small>
+      </div>
+
+      <button class="wmk-chat-close"
+        id="wmkMascotClose"
+        type="button"
+        aria-label="Tutup percakapan">×</button>
+    </div>
+
+    <div class="wmk-chat-messages"
+      id="wmkMascotMessages"
+      aria-live="polite">
+
+      <div class="wmk-chat-message bot">
+        Halo, Kak! ❤️ Selamat datang di Warung Masak Kulonan.
+        Ada yang bisa Mbak bantu?
+      </div>
+
+    </div>
+
+    <form class="wmk-chat-form" id="wmkMascotForm">
+      <input
+        type="text"
+        id="wmkMascotInput"
+        placeholder="Tanyakan sesuatu..."
+        autocomplete="off"
+        required>
+
+      <button type="submit">Kirim</button>
+    </form>
+
+  </div>
+
+  <div class="wmk-mascot-bubble" id="wmkMascotBubble">
+    Halo, Kak! Selamat datang di WMK ❤️
+  </div>
+
+  <button
+    type="button"
+    class="wmk-mascot-button"
+    id="wmkMascotButton"
+    aria-label="Buka percakapan dengan Mbak Kulonan"
+    aria-expanded="false">
+
+    <span class="wmk-mascot-sprite"
+      id="wmkMascotSprite"></span>
+
+  </button>
+
+</div>
+<!-- AKHIR WMK LIVING MASCOT -->
 
 <script>
 /* =====================================
@@ -4621,6 +4868,171 @@ loadWmkPublicReviews();
     childList: true,
     subtree: true
   });
+})();
+</script>
+
+  
+<script>
+/* =====================================
+   WMK LIVING MASCOT ENGINE
+===================================== */
+
+(function () {
+  const sprite = document.getElementById("wmkMascotSprite");
+  const mascotButton = document.getElementById("wmkMascotButton");
+  const chat = document.getElementById("wmkMascotChat");
+  const closeButton = document.getElementById("wmkMascotClose");
+  const bubble = document.getElementById("wmkMascotBubble");
+  const messages = document.getElementById("wmkMascotMessages");
+  const form = document.getElementById("wmkMascotForm");
+  const input = document.getElementById("wmkMascotInput");
+
+  if (!sprite || !mascotButton || !chat) return;
+
+  // 6 pose sprite sheet WMK (3 kolom x 2 baris)
+  const poses = {
+    salam: "0% 0%",
+    makanan: "50% 0%",
+    jempol: "100% 0%",
+    berpikir: "0% 100%",
+    menunjuk: "50% 100%",
+    ok: "100% 100%"
+  };
+
+  function setPose(name) {
+    if (!poses[name]) return;
+
+    sprite.style.backgroundPosition = poses[name];
+    sprite.dataset.pose = name;
+  }
+
+  // Bisa dipanggil dari fitur website lainnya
+  window.wmkMascotSetPose = setPose;
+
+  // Pose awal ketika website dibuka
+  setPose("salam");
+
+  // Sapaan otomatis
+  setTimeout(() => {
+    if (chat.hidden && sprite.dataset.pose === "salam") {
+      setPose("jempol");
+    }
+  }, 5000);
+
+  // Membuka dan menutup panel chat
+  mascotButton.addEventListener("click", () => {
+    chat.hidden = !chat.hidden;
+
+    mascotButton.setAttribute(
+      "aria-expanded",
+      String(!chat.hidden)
+    );
+
+    bubble.hidden = !chat.hidden;
+
+    if (!chat.hidden) {
+      setPose("salam");
+      input.focus();
+    } else {
+      setPose("jempol");
+    }
+  });
+
+  closeButton.addEventListener("click", () => {
+    chat.hidden = true;
+    bubble.hidden = false;
+
+    mascotButton.setAttribute("aria-expanded", "false");
+    setPose("jempol");
+  });
+
+  // Menambahkan pesan ke percakapan
+  function addMessage(text, sender) {
+    const message = document.createElement("div");
+
+    message.className = "wmk-chat-message " + sender;
+    message.textContent = text;
+
+    messages.appendChild(message);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  // Sistem respons otomatis Mbak Kulonan
+  function getReply(question) {
+    const q = question.toLowerCase();
+
+    if (/menu|makan|masakan|lauk|harga|katalog/.test(q)) {
+      setPose("makanan");
+
+      return "Wah, ada banyak pilihan menu lezat di WMK, Kak! ❤️ Yuk, lihat katalog kami untuk menemukan menu favorit.";
+    }
+
+    if (/jam|buka|tutup|operasional/.test(q)) {
+      setPose("jempol");
+
+      return "WMK melayani Senin–Sabtu. Dine-in pukul 07.00–20.00 dan delivery pukul 07.30–20.00. Ditunggu kedatangannya, Kak!";
+    }
+
+    if (/lokasi|alamat|dimana|di mana|maps/.test(q)) {
+      setPose("menunjuk");
+
+      return "Lokasi kami di Ruko Tidar, Jember, sebelah Cluster Tidar dan sedikit naik dari perempatan Jetos, Kak!";
+    }
+
+    if (/member|membership|poin|reward/.test(q)) {
+      setPose("menunjuk");
+
+      return "Yuk, cek halaman Membership WMK untuk melihat informasi keanggotaan, poin, dan reward yang tersedia!";
+    }
+
+    if (/pesanan|order|lacak|tracking|status/.test(q)) {
+      setPose("menunjuk");
+
+      return "Kakak bisa menggunakan fitur Lacak Pesanan di website WMK untuk memeriksa status pesanan.";
+    }
+
+    if (/catering|katering|acara|prasmanan/.test(q)) {
+      setPose("makanan");
+
+      return "WMK juga melayani pesanan catering, Kak! Silakan lihat bagian catering di website kami.";
+    }
+
+    if (/terima kasih|makasih|thanks/.test(q)) {
+      setPose("jempol");
+
+      return "Sama-sama, Kak! Senang sekali Mbak bisa membantu. ❤️";
+    }
+
+    setPose("berpikir");
+
+    return "Wah, Mbak sedang berpikir nih! 😊 Coba tanyakan tentang menu, jam buka, lokasi, Membership, catering, atau pesanan WMK ya, Kak.";
+  }
+
+  // Mengirim pertanyaan pengunjung
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+
+    const question = input.value.trim();
+
+    if (!question) return;
+
+    addMessage(question, "user");
+
+    input.value = "";
+    input.disabled = true;
+
+    setPose("berpikir");
+
+    setTimeout(() => {
+      const reply = getReply(question);
+
+      addMessage(reply, "bot");
+
+      input.disabled = false;
+      input.focus();
+    }, 500);
+  });
+
 })();
 </script>
 
