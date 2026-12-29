@@ -4958,7 +4958,21 @@ loadWmkPublicReviews();
   }
 
   
-  
+  // NAVIGASI OTOMATIS MBak KULONAN
+  function arahKeBagian(sectionId) {
+    const section = document.getElementById(sectionId);
+
+    if (!section) return false;
+
+    section.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+
+    setPose("menunjuk");
+    return true;
+  }
+
 // Sistem respons otomatis Mbak Kulonan
 function getReply(question) {
   const q = question.toLowerCase().trim();
@@ -5038,6 +5052,36 @@ function getReply(question) {
   if (/terima kasih|makasih|thanks/.test(q)) {
     setPose("jempol");
     return "Sama-sama, Kak! Senang sekali Mbak bisa membantu. ❤️";
+  }
+
+  
+  // Panduan pemesanan catering
+  if (
+    /(catering|katering)/.test(q) &&
+    /(cara|bagaimana|gimana|pesan|order)/.test(q)
+  ) {
+    arahKeBagian("catering");
+
+    return "Tentu, Kak! ❤️ Untuk memesan catering WMK, ikuti langkah berikut:\n\n1. Pilih paket catering yang diinginkan.\n2. Pilih lauk favorit.\n3. Pilih pendamping sesuai ketentuan paket.\n4. Klik tombol Tambah Paket.\n5. Buka keranjang untuk melanjutkan pemesanan.\n\nMbak sudah arahkan Kakak ke katalog catering, ya!";
+  }
+
+  // Panduan pemesanan menu reguler
+  if (
+    /(menu|makanan|minuman)/.test(q) &&
+    /(cara|bagaimana|gimana|pesan|order)/.test(q)
+  ) {
+    arahKeBagian("menu");
+
+    return "Yuk, Kak! ❤️ Cara memesan menu reguler WMK:\n\n1. Cari menu yang diinginkan.\n2. Klik tombol Tambah pada menu.\n3. Pilih menu lainnya jika diperlukan.\n4. Buka keranjang untuk melanjutkan pemesanan.\n\nMbak sudah arahkan Kakak ke katalog menu!";
+  }
+
+  // Panduan keranjang dan checkout
+  if (
+    /(keranjang|checkout|pembayaran|bayar|whatsapp)/.test(q)
+  ) {
+    arahKeBagian("keranjang");
+
+    return "Siap, Kak! ❤️ Setelah memilih menu atau paket catering:\n\n1. Periksa pesanan di keranjang.\n2. Isi data pelanggan.\n3. Tentukan jenis pesanan.\n4. Pilih metode pembayaran.\n5. Lengkapi informasi tambahan jika diperlukan.\n6. Lanjutkan melalui tombol checkout WhatsApp.\n\nMbak sudah mengarahkan Kakak ke keranjang pesanan!";
   }
 
   // Pertanyaan tentang pilihan lauk catering
