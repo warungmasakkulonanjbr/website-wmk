@@ -4973,6 +4973,14 @@ loadWmkPublicReviews();
     return true;
   }
 
+  
+  // MEMORI PERCAKAPAN SEMENTARA MBak KULONAN
+  let wmkConversationContext = {
+    lastTopic: null,
+    lastCateringOption: null,
+    lastPackage: null
+  };
+
 // Sistem respons otomatis Mbak Kulonan
 function getReply(question) {
   const q = question.toLowerCase().trim();
@@ -5101,10 +5109,72 @@ function getReply(question) {
       "\n\nLauk tersebut dapat dipilih dalam paket catering yang tersedia.";
   }
 
+  
+  // MEMAHAMI PERTANYAAN LANJUTAN TENTANG PAKET CATERING
+  const asksHemat = /\bhemat\b/.test(q);
+  const asksLengkap = /\blengkap\b/.test(q);
+  const asksNasi = /\bnasi\b/.test(q);
+  const asksLauk = /\blauk\b/.test(q);
+
+  if (
+    wmkConversationContext.lastTopic === "catering" &&
+    /paket|hemat|lengkap|nasi|lauk|berapa|harga|yang/.test(q)
+  ) {
+    let relatedPackages = packages;
+
+    if (asksHemat) {
+      relatedPackages = relatedPackages.filter(pkg =>
+        normalize(pkg.name).includes("hemat")
+      );
+    } else if (asksLengkap) {
+      relatedPackages = relatedPackages.filter(pkg =>
+        normalize(pkg.name).includes("lengkap")
+      );
+    }
+
+    if (asksNasi) {
+      relatedPackages = relatedPackages.filter(pkg =>
+        pkg.rice_included === true
+      );
+    } else if (asksLauk) {
+      relatedPackages = relatedPackages.filter(pkg =>
+        pkg.rice_included === false
+      );
+    } else if (
+      wmkConversationContext.lastPackage &&
+      (asksHemat || asksLengkap)
+    ) {
+      const riceIncluded =
+        wmkConversationContext.lastPackage.rice_included;
+
+      relatedPackages = relatedPackages.filter(pkg =>
+        pkg.rice_included === riceIncluded
+      );
+    }
+
+    if (relatedPackages.length > 0) {
+      setPose("makanan");
+      wmkConversationContext.lastTopic = "catering";
+
+      if (relatedPackages.length === 1) {
+        wmkConversationContext.lastPackage = relatedPackages[0];
+      }
+
+      return "Tentu, Kak! ❤️ Berikut paket catering yang sesuai dengan pertanyaan Kakak:\n\n" +
+        relatedPackages.map(pkg =>
+          `• ${pkg.name} — ${rupiah(Number(pkg.price))}`
+        ).join("\n") +
+        "\n\nKakak bisa memilih paket yang paling sesuai di katalog catering WMK.";
+    }
+  }
+
   // Cari nama lauk catering terlebih dahulu
   const matchedOption = findBestMatch(options, q);
 
   if (matchedOption && normalize(matchedOption.category) === "lauk") {
+    wmkConversationContext.lastTopic = "catering";
+wmkConversationContext.lastCateringOption = matchedOption;
+wmkConversationContext.lastPackage = null;
     setPose("makanan");
 
     const packageList = packages.map(pkg =>
@@ -5118,6 +5188,8 @@ function getReply(question) {
   const matchedPackage = findBestMatch(packages, q);
 
   if (matchedPackage) {
+    wmkConversationContext.lastTopic = "catering";
+wmkConversationContext.lastPackage = matchedPackage;
     setPose("makanan");
 
     const laukList = options.filter(option =>
