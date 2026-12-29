@@ -830,6 +830,168 @@ button:disabled { opacity: .6; cursor: not-allowed; }
       <div id="voucherList">Memuat voucher...</div>
     </div>
 
+    
+<!-- =====================================
+     PANEL PENGADUAN PELANGGAN WMK
+===================================== -->
+
+<div class="card" id="customer-complaints-panel">
+
+  <h3>📩 Pengaduan Pelanggan WMK</h3>
+
+  <p>
+    Kelola laporan, keluhan, dan pertanyaan yang dikirimkan
+    pelanggan melalui Mbak Kulonan.
+  </p>
+
+  <!-- RINGKASAN PENGADUAN -->
+  <div class="summary-grid">
+
+    <div class="summary-box">
+      <small>Total Pengaduan</small>
+      <strong id="complaintTotal">0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Pengaduan Baru</small>
+      <strong id="complaintNew">0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Sedang Diproses</small>
+      <strong id="complaintProcessing">0</strong>
+    </div>
+
+    <div class="summary-box">
+      <small>Pengaduan Selesai</small>
+      <strong id="complaintCompleted">0</strong>
+    </div>
+
+  </div>
+
+  <hr>
+
+  <!-- PENCARIAN -->
+  <h3>Daftar Laporan Pelanggan</h3>
+
+  <label for="complaintSearch">
+    Cari Pengaduan
+  </label>
+
+  <input
+    type="text"
+    id="complaintSearch"
+    placeholder="Cari nama, WhatsApp, atau nomor pesanan..."
+    oninput="filterCustomerComplaints()"
+  >
+
+  <!-- FILTER STATUS -->
+  <label for="complaintStatusFilter">
+    Filter Status
+  </label>
+
+  <select
+    id="complaintStatusFilter"
+    onchange="filterCustomerComplaints()"
+  >
+    <option value="">Semua Status</option>
+    <option value="baru">Baru</option>
+    <option value="diproses">Diproses</option>
+    <option value="selesai">Selesai</option>
+  </select>
+
+  <!-- FILTER KATEGORI -->
+  <label for="complaintCategoryFilter">
+    Filter Kategori
+  </label>
+
+  <select
+    id="complaintCategoryFilter"
+    onchange="filterCustomerComplaints()"
+  >
+    <option value="">Semua Kategori</option>
+    <option value="komplain_pesanan">Komplain Pesanan</option>
+    <option value="status_pesanan">Status Pesanan</option>
+    <option value="pembayaran">Pembayaran</option>
+    <option value="pertanyaan_menu">Pertanyaan Menu</option>
+    <option value="lainnya">Lainnya</option>
+  </select>
+
+  <button
+    type="button"
+    onclick="loadCustomerComplaints()"
+  >
+    🔄 Muat Ulang Pengaduan
+  </button>
+
+  <div
+    id="complaintFeedback"
+    style="margin:12px 0;font-weight:bold;"
+  ></div>
+
+  <!-- DAFTAR LAPORAN -->
+  <div id="customerComplaintList">
+    Pengaduan belum dimuat.
+  </div>
+
+  <hr>
+
+  <!-- DETAIL PENGADUAN -->
+  <div id="customerComplaintDetail" class="hidden">
+
+    <h3>Detail Pengaduan</h3>
+
+    <div id="customerComplaintDetailContent"></div>
+
+    <hr>
+
+    <h3>Penanganan Admin</h3>
+
+    <label for="complaintAdminStatus">
+      Status Pengaduan
+    </label>
+
+    <select id="complaintAdminStatus">
+      <option value="baru">Baru</option>
+      <option value="diproses">Diproses</option>
+      <option value="selesai">Selesai</option>
+    </select>
+
+    <label for="complaintAdminNote">
+      Catatan Penanganan
+    </label>
+
+    <textarea
+      id="complaintAdminNote"
+      rows="4"
+      maxlength="3000"
+      placeholder="Tuliskan hasil pemeriksaan atau tindak lanjut pengaduan..."
+    ></textarea>
+
+    <button
+      type="button"
+      class="success"
+      onclick="saveCustomerComplaintUpdate()"
+    >
+      SIMPAN PERUBAHAN
+    </button>
+
+    <button
+      type="button"
+      class="secondary"
+      onclick="closeCustomerComplaintDetail()"
+    >
+      TUTUP DETAIL
+    </button>
+
+    <div id="complaintUpdateFeedback"></div>
+
+  </div>
+
+</div>
+
+<!-- AKHIR PANEL PENGADUAN PELANGGAN WMK -->
+
   </section>
 </div>
 
