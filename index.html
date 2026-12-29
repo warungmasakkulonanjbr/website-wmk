@@ -4980,6 +4980,270 @@ loadWmkPublicReviews();
     lastCateringOption: null,
     lastPackage: null
   };
+  
+  // =============================================
+  // MODE PENGADUAN PELANGGAN WMK
+  // =============================================
+
+  let complaintFlow = null;
+
+  const complaintCategories = {
+    "1": {
+      value: "komplain_pesanan",
+      label: "Komplain Pesanan"
+    },
+    "2": {
+      value: "status_pesanan",
+      label: "Status Pesanan"
+    },
+    "3": {
+      value: "pembayaran",
+      label: "Pembayaran"
+    },
+    "4": {
+      value: "pertanyaan_menu",
+      label: "Pertanyaan Menu"
+    },
+    "5": {
+      value: "lainnya",
+      label: "Lainnya"
+    }
+  };
+
+
+  // Memulai proses pengaduan
+  function startCustomerComplaint() {
+    complaintFlow = {
+      step: "name",
+      customer_name: "",
+      whatsapp: "",
+      order_number: "",
+      category: "",
+      message: ""
+    };
+
+    setPose("salam");
+
+    addMessage(
+      "Tentu, Kak! ❤️ Mbak akan membantu menyampaikan pengaduan kepada Admin WMK.\n\nPertama, siapa nama Kakak?",
+      "bot"
+    );
+  }
+
+
+  // Membatalkan proses pengaduan
+  function cancelCustomerComplaint() {
+    complaintFlow = null;
+
+    setPose("jempol");
+
+    addMessage(
+      "Baik, Kak. Pengisian pengaduan dibatalkan. ❤️\n\nKakak tetap bisa bertanya tentang menu, catering, pesanan, dan informasi WMK lainnya.",
+      "bot"
+    );
+  }
+
+
+  // Memproses jawaban pelanggan
+  async function handleCustomerComplaintAnswer(answer) {
+    if (!complaintFlow) return;
+
+    const value = String(answer || "").trim();
+    const lowerValue = value.toLowerCase();
+
+    // Perintah pembatalan
+    if (/^(batal|batalkan|cancel|keluar)$/i.test(value)) {
+      cancelCustomerComplaint();
+      return;
+    }
+
+
+    // TAHAP 1: NAMA PELANGGAN
+    if (complaintFlow.step === "name") {
+      if (value.length < 2 || value.length > 100) {
+        addMessage(
+          "Nama harus terdiri dari 2–100 karakter. Silakan masukkan kembali nama Kakak.",
+          "bot"
+        );
+        return;
+      }
+
+      complaintFlow.customer_name = value;
+      complaintFlow.step = "whatsapp";
+
+      addMessage(
+        "Terima kasih, " + value + "! ❤️\n\nSekarang masukkan nomor WhatsApp aktif Kakak. Contoh: 081234567890.",
+        "bot"
+      );
+
+      return;
+    }
+
+
+    // TAHAP 2: NOMOR WHATSAPP
+    if (complaintFlow.step === "whatsapp") {
+      const phone = value.replace(/\D/g, "");
+
+      if (phone.length < 8 || phone.length > 20) {
+        addMessage(
+          "Nomor WhatsApp belum valid. Silakan masukkan 8–20 digit angka, ya, Kak.",
+          "bot"
+        );
+        return;
+      }
+
+      complaintFlow.whatsapp = phone;
+      complaintFlow.step = "order_number";
+
+      addMessage(
+        "Nomor WhatsApp berhasil dicatat.\n\nApakah Kakak memiliki nomor pesanan?\n\nJika ada, silakan masukkan nomor pesanan. Jika tidak ada, ketik TIDAK.",
+        "bot"
+      );
+
+      return;
+    }
+
+
+    // TAHAP 3: NOMOR PESANAN
+    if (complaintFlow.step === "order_number") {
+      if (/^(tidak|tidak ada|lewati|skip|-)$/i.test(value)) {
+        complaintFlow.order_number = "";
+      } else {
+        if (value.length > 100) {
+          addMessage(
+            "Nomor pesanan maksimal 100 karakter. Silakan masukkan kembali atau ketik TIDAK jika tidak ada.",
+            "bot"
+          );
+          return;
+        }
+
+        complaintFlow.order_number = value;
+      }
+
+      complaintFlow.step = "category";
+
+      addMessage(
+        "Selanjutnya, pilih kategori pengaduan Kakak:\n\n1. Komplain Pesanan\n2. Status Pesanan\n3. Pembayaran\n4. Pertanyaan Menu\n5. Lainnya\n\nSilakan ketik angka 1–5.",
+        "bot"
+      );
+
+      return;
+    }
+
+
+    // TAHAP 4: KATEGORI PENGADUAN
+    if (complaintFlow.step === "category") {
+      const selectedCategory = complaintCategories[value];
+
+      if (!selectedCategory) {
+        addMessage(
+          "Pilihan belum sesuai, Kak. Silakan pilih angka 1, 2, 3, 4, atau 5.",
+          "bot"
+        );
+        return;
+      }
+
+      complaintFlow.category = selectedCategory.value;
+      complaintFlow.categoryLabel = selectedCategory.label;
+      complaintFlow.step = "message";
+
+      addMessage(
+        "Baik, kategori " + selectedCategory.label + " sudah dipilih.\n\nSekarang ceritakan secara lengkap kendala atau pertanyaan yang ingin Kakak sampaikan kepada Admin WMK.",
+        "bot"
+      );
+
+      return;
+    }
+
+
+    // TAHAP 5: ISI PENGADUAN
+    if (complaintFlow.step === "message") {
+      if (value.length < 5 || value.length > 3000) {
+        addMessage(
+          "Isi pengaduan harus terdiri dari 5–3.000 karakter. Silakan lengkapi kembali penjelasan Kakak.",
+          "bot"
+        );
+        return;
+      }
+
+      complaintFlow.message = value;
+      complaintFlow.step = "confirmation";
+
+      addMessage(
+        "Mohon periksa kembali data pengaduan Kakak:\n\n" +
+        "Nama: " + complaintFlow.customer_name + "\n" +
+        "WhatsApp: " + complaintFlow.whatsapp + "\n" +
+        "Nomor Pesanan: " + (complaintFlow.order_number || "-") + "\n" +
+        "Kategori: " + complaintFlow.categoryLabel + "\n\n" +
+        "Isi Pengaduan:\n" + complaintFlow.message +
+        "\n\nJika data sudah benar, ketik YA untuk mengirim laporan.\nKetik BATAL jika ingin membatalkan.",
+        "bot"
+      );
+
+      return;
+    }
+
+
+    // TAHAP 6: KONFIRMASI DAN PENGIRIMAN
+    if (complaintFlow.step === "confirmation") {
+      if (!/^(ya|iya|kirim|setuju|benar)$/i.test(lowerValue)) {
+        addMessage(
+          "Silakan ketik YA untuk mengirim pengaduan atau BATAL untuk membatalkan.",
+          "bot"
+        );
+        return;
+      }
+
+      setPose("berpikir");
+
+      addMessage(
+        "Sebentar ya, Kak. Mbak sedang mengirim pengaduan ke Admin WMK...",
+        "bot"
+      );
+
+      try {
+        const { error } = await wmkClient
+          .from("wmk_customer_complaints")
+          .insert({
+            customer_name: complaintFlow.customer_name,
+            whatsapp: complaintFlow.whatsapp,
+            order_number: complaintFlow.order_number || null,
+            category: complaintFlow.category,
+            message: complaintFlow.message
+          });
+
+        if (error) throw error;
+
+        complaintFlow = null;
+
+        setPose("jempol");
+
+        addMessage(
+          "Alhamdulillah, pengaduan Kakak berhasil dikirim! ❤️\n\nLaporan sudah diterima oleh sistem Warung Masak Kulonan dan akan diperiksa oleh Admin.\n\nTerima kasih sudah memberikan informasi kepada kami. Mohon tunggu tindak lanjut dari Admin WMK melalui WhatsApp Kakak.",
+          "bot"
+        );
+
+      } catch (error) {
+        console.error(
+          "Gagal mengirim pengaduan WMK:",
+          error
+        );
+
+        setPose("berpikir");
+
+        addMessage(
+          "Maaf, Kak. Pengaduan belum berhasil dikirim karena terjadi kendala koneksi atau penyimpanan.\n\nData pengaduan masih tersedia di percakapan ini. Kakak bisa mengetik YA untuk mencoba mengirim kembali atau BATAL untuk membatalkan.",
+          "bot"
+        );
+      }
+
+      return;
+    }
+  }
+
+  // =============================================
+  // AKHIR MODE PENGADUAN PELANGGAN WMK
+  // =============================================
 
 // Sistem respons otomatis Mbak Kulonan
 function getReply(question) {
@@ -5262,8 +5526,12 @@ wmkConversationContext.lastPackage = matchedPackage;
   return "Wah, Mbak sedang berpikir nih! 😊 Coba tanyakan tentang menu reguler, pilihan lauk catering, harga paket, minuman, jam buka, lokasi, Membership, atau pesanan WMK ya, Kak.";
 }
 
-  // Mengirim pertanyaan pengunjung
-  form.addEventListener("submit", (event) => {
+  // =============================================
+  // PENGIRIMAN PESAN MBak KULONAN
+  // CHAT BIASA DAN PENGADUAN PELANGGAN
+  // =============================================
+
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const question = input.value.trim();
@@ -5275,17 +5543,53 @@ wmkConversationContext.lastPackage = matchedPackage;
     input.value = "";
     input.disabled = true;
 
-    setPose("berpikir");
+    try {
 
-    setTimeout(() => {
+      // Jika pelanggan sedang mengisi pengaduan
+      if (complaintFlow) {
+        await handleCustomerComplaintAnswer(question);
+        return;
+      }
+
+      // Mendeteksi permintaan pengaduan
+      const asksForComplaint =
+        /\b(pengaduan|komplain|keluhan|lapor|laporkan)\b/i.test(question) ||
+        /bantuan admin/i.test(question);
+
+      if (asksForComplaint) {
+        startCustomerComplaint();
+        return;
+      }
+
+      // Pertanyaan biasa tetap menggunakan sistem lama
+      setPose("berpikir");
+
+      await new Promise(resolve => setTimeout(resolve, 500));
+
       const reply = getReply(question);
 
       addMessage(reply, "bot");
 
+    } catch (error) {
+      console.error(
+        "Terjadi kesalahan pada chatbot WMK:",
+        error
+      );
+
+      addMessage(
+        "Maaf, Kak. Mbak mengalami kendala saat memproses pesan. Silakan coba kembali.",
+        "bot"
+      );
+
+    } finally {
       input.disabled = false;
       input.focus();
-    }, 500);
+    }
   });
+
+  // =============================================
+  // AKHIR PENGIRIMAN PESAN MBak KULONAN
+  // =============================================
 
 })();
 </script>
