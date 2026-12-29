@@ -4957,55 +4957,150 @@ loadWmkPublicReviews();
     messages.scrollTop = messages.scrollHeight;
   }
 
+  
   // Sistem respons otomatis Mbak Kulonan
   function getReply(question) {
-    const q = question.toLowerCase();
+    const q = question.toLowerCase().trim();
 
-    if (/menu|makan|masakan|lauk|harga|katalog/.test(q)) {
-      setPose("makanan");
+    // Mengambil katalog menu asli dari Supabase
+    const availableMenus = Array.isArray(menus) ? menus : [];
 
-      return "Wah, ada banyak pilihan menu lezat di WMK, Kak! ❤️ Yuk, lihat katalog kami untuk menemukan menu favorit.";
+    // Normalisasi teks untuk pencarian nama menu
+    function normalize(text) {
+      return String(text || "")
+        .toLowerCase()
+        .replace(/[^\w\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
     }
 
+    // Format daftar menu
+    function formatMenu(menu) {
+      return `• ${menu.name} — ${rupiah(menu.price)}`;
+    }
+
+    // Mencari menu berdasarkan nama yang ditanyakan
+    function findMenu(questionText) {
+      const normalizedQuestion = normalize(questionText);
+
+      let bestMatch = null;
+      let bestScore = 0;
+
+      availableMenus.forEach(menu => {
+        const name = normalize(menu.name);
+
+        if (!name) return;
+
+        if (normalizedQuestion.includes(name)) {
+          bestMatch = menu;
+          bestScore = 100;
+          return;
+        }
+
+        const words = name.split(" ").filter(word => word.length > 2);
+        const matchedWords = words.filter(word =>
+          normalizedQuestion.includes(word)
+        );
+
+        const score = words.length
+          ? matchedWords.length / words.length
+          : 0;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatch = menu;
+        }
+      });
+
+      return bestScore >= 0.6 ? bestMatch : null;
+    }
+
+    // Pertanyaan tentang jam operasional
     if (/jam|buka|tutup|operasional/.test(q)) {
       setPose("jempol");
 
       return "WMK melayani Senin–Sabtu. Dine-in pukul 07.00–20.00 dan delivery pukul 07.30–20.00. Ditunggu kedatangannya, Kak!";
     }
 
+    // Pertanyaan tentang lokasi
     if (/lokasi|alamat|dimana|di mana|maps/.test(q)) {
       setPose("menunjuk");
 
       return "Lokasi kami di Ruko Tidar, Jember, sebelah Cluster Tidar dan sedikit naik dari perempatan Jetos, Kak!";
     }
 
+    // Pertanyaan Membership
     if (/member|membership|poin|reward/.test(q)) {
       setPose("menunjuk");
 
       return "Yuk, cek halaman Membership WMK untuk melihat informasi keanggotaan, poin, dan reward yang tersedia!";
     }
 
+    // Pertanyaan pesanan
     if (/pesanan|order|lacak|tracking|status/.test(q)) {
       setPose("menunjuk");
 
       return "Kakak bisa menggunakan fitur Lacak Pesanan di website WMK untuk memeriksa status pesanan.";
     }
 
+    // Pertanyaan catering
     if (/catering|katering|acara|prasmanan/.test(q)) {
       setPose("makanan");
 
       return "WMK juga melayani pesanan catering, Kak! Silakan lihat bagian catering di website kami.";
     }
 
+    // Ucapan terima kasih
     if (/terima kasih|makasih|thanks/.test(q)) {
       setPose("jempol");
 
       return "Sama-sama, Kak! Senang sekali Mbak bisa membantu. ❤️";
     }
 
+    // Pertanyaan harga atau nama menu tertentu
+    const matchedMenu = findMenu(q);
+
+    if (matchedMenu) {
+      setPose("makanan");
+
+      return `Tentu, Kak! ❤️\n\n${matchedMenu.name}\nKategori: ${matchedMenu.category || "-"}\nHarga: ${rupiah(matchedMenu.price)}\n${matchedMenu.description ? "Deskripsi: " + matchedMenu.description : ""}`;
+    }
+
+    // Pertanyaan daftar menu berdasarkan kategori
+    if (/menu|makan|masakan|lauk|harga|katalog|minuman|minum|camilan|cemilan|snack/.test(q)) {
+      setPose("makanan");
+
+      if (availableMenus.length === 0) {
+        return "Maaf ya, Kak. Mbak sedang memuat katalog menu WMK. Coba tanyakan kembali sebentar lagi, ya! ❤️";
+      }
+
+      let filteredMenus = availableMenus;
+
+      if (/minuman|minum/.test(q)) {
+        filteredMenus = availableMenus.filter(menu =>
+          /minuman/i.test(menu.category || "")
+        );
+      } else if (/camilan|cemilan|snack/.test(q)) {
+        filteredMenus = availableMenus.filter(menu =>
+          /camilan|cemilan|snack/i.test(menu.category || "")
+        );
+      }
+
+      if (filteredMenus.length === 0) {
+        return "Saat ini Mbak belum menemukan menu dalam kategori tersebut, Kak. Yuk, cek katalog WMK untuk melihat pilihan lainnya!";
+      }
+
+      const menuList = filteredMenus
+        .slice(0, 15)
+        .map(formatMenu)
+        .join("\n");
+
+      return `Ini pilihan menu WMK yang tersedia, Kak! ❤️\n\n${menuList}\n\nKakak bisa tanyakan nama menu tertentu untuk mengetahui detailnya.`;
+    }
+
     setPose("berpikir");
 
-    return "Wah, Mbak sedang berpikir nih! 😊 Coba tanyakan tentang menu, jam buka, lokasi, Membership, catering, atau pesanan WMK ya, Kak.";
+    return "Wah, Mbak sedang berpikir nih! 😊 Coba tanyakan tentang nama menu, harga, minuman, camilan, jam buka, lokasi, Membership, catering, atau pesanan WMK ya, Kak.";
   }
 
   // Mengirim pertanyaan pengunjung
