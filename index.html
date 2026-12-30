@@ -1394,6 +1394,77 @@ footer p {
   }
 }
 
+/* =====================================
+   TESTIMONI PELANGGAN WMK
+===================================== */
+
+.wmk-review-carousel {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  padding: 8px 2px 14px;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+
+.wmk-review-card {
+  flex: 0 0 280px;
+  min-width: 0;
+  scroll-snap-align: start;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: var(--dark);
+  padding: 16px;
+  box-shadow: none;
+}
+
+.wmk-review-info h4 {
+  color: #ffffff;
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+.wmk-review-stars {
+  color: #f5ca45;
+  margin: 0 0 10px;
+  letter-spacing: 2px;
+}
+
+.wmk-review-comment {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.wmk-review-date {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+}
+
+.wmk-review-footer {
+  text-align: center;
+  margin-top: 12px;
+}
+
+.wmk-review-all-link {
+  color: #f5ca45;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.wmk-review-all-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 700px) {
+  .wmk-review-card {
+    flex-basis: 82%;
+  }
+}
+
   
 /* PILIHAN LAUK NASI LALAPAN */
 .menu-option-select {
