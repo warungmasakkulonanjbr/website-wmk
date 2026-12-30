@@ -5301,11 +5301,12 @@ function getReply(question) {
     return bestScore >= 0.6 ? bestMatch : null;
   }
 
-  // Jam operasional
-  if (/jam|buka|tutup|operasional/.test(q)) {
-    setPose("jempol");
-    return "WMK melayani Senin–Sabtu. Dine-in pukul 07.00–20.00 dan delivery pukul 07.30–20.00. Ditunggu kedatangannya, Kak!";
-  }
+  
+// Jam operasional
+if (/jam|buka|tutup|operasional/.test(q)) {
+  setPose("jempol");
+  return "WMK melayani Senin–Minggu. Dine-in: Senin–Sabtu pukul 07.00–20.00 dan Minggu pukul 09.00–20.00. Delivery: Senin–Sabtu pukul 07.30–20.00 dan Minggu pukul 09.00–20.00. Ditunggu kedatangannya, Kak!";
+}
 
   // Lokasi
   if (/lokasi|alamat|dimana|di mana|maps/.test(q)) {
