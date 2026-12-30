@@ -1459,6 +1459,46 @@ footer p {
   text-decoration: underline;
 }
 
+  .wmk-review-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  margin: 22px 0;
+  padding: 18px;
+  background: var(--dark);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.wmk-review-summary-rating {
+  color: #f5ca45;
+  font-size: 25px;
+  font-weight: 800;
+}
+
+.wmk-review-summary-rating small {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.wmk-review-summary-total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #ffffff;
+}
+
+.wmk-review-summary-total strong {
+  font-size: 22px;
+}
+
+.wmk-review-summary-total span {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.65);
+}
+  
 @media (max-width: 700px) {
   .wmk-review-card {
     flex-basis: 82%;
@@ -2060,6 +2100,16 @@ footer p {
         Pengalaman pelanggan menikmati masakan rumahan
         Warung Masak Kulonan.
       </p>
+            <div class="wmk-review-summary">
+        <div class="wmk-review-summary-rating">
+          ⭐ <span id="wmkAverageRating">0.0</span>
+          <small>/ 5</small>
+        </div>
+        <div class="wmk-review-summary-total">
+          <strong id="wmkTotalReviews">0</strong>
+          <span>Ulasan pelanggan</span>
+        </div>
+      </div>
     </div>
 
     <div
@@ -4689,6 +4739,7 @@ async function loadWmkMenuRecommendations() {
   }
 }
 
+
 /* =====================================
    REVIEW PELANGGAN WMK
 ===================================== */
@@ -4699,6 +4750,34 @@ async function loadWmkPublicReviews() {
   if (!container) {
     console.warn("Elemen review pelanggan belum ditemukan.");
     return;
+  }
+
+  // Ambil ringkasan rating dari Supabase.
+  // Jika gagal, proses pemuatan review tetap berjalan.
+  try {
+    const { data: summaryData, error: summaryError } =
+      await wmkClient.rpc("get_wmk_public_review_summary");
+
+    if (summaryError) throw summaryError;
+
+    const summary = summaryData?.[0];
+
+    const averageElement = document.getElementById("wmkAverageRating");
+    const totalElement = document.getElementById("wmkTotalReviews");
+
+    if (summary) {
+      if (averageElement) {
+        averageElement.textContent =
+          Number(summary.average_rating).toFixed(1);
+      }
+
+      if (totalElement) {
+        totalElement.textContent =
+          Number(summary.total_reviews).toLocaleString("id-ID");
+      }
+    }
+  } catch (error) {
+    console.error("Gagal memuat ringkasan rating:", error);
   }
 
   container.textContent = "Memuat review pelanggan...";
