@@ -1,5 +1,6 @@
 {
   "devDependencies": {
-    "supabase": "^3.8.0"
+    "supabase": "^3.8.0",
+    "wrangler": "^4.177.0"
   }
 }
