@@ -4689,7 +4689,6 @@ async function loadWmkMenuRecommendations() {
   }
 }
 
-  
 /* =====================================
    REVIEW PELANGGAN WMK
 ===================================== */
@@ -4719,25 +4718,38 @@ async function loadWmkPublicReviews() {
       return;
     }
 
-    data.forEach(review => {
+    // Hanya tampilkan 10 testimoni terbaru di halaman utama.
+    const latestReviews = data.slice(0, 10);
+
+    latestReviews.forEach(review => {
       const card = document.createElement("article");
-      card.className = "recommendation-card";
+      card.className = "wmk-review-card";
 
       const info = document.createElement("div");
-      info.className = "recommendation-card-info";
+      info.className = "wmk-review-info";
 
       const name = document.createElement("h4");
       name.textContent = review.display_name || "Pelanggan WMK";
 
       const stars = document.createElement("p");
+      stars.className = "wmk-review-stars";
+
+      const rating = Math.max(
+        0,
+        Math.min(5, Number(review.rating) || 0)
+      );
+
       stars.textContent =
-        "⭐".repeat(Number(review.rating)) +
-        "☆".repeat(5 - Number(review.rating));
+        "⭐".repeat(rating) +
+        "☆".repeat(5 - rating);
 
       const comment = document.createElement("p");
-      comment.textContent = review.review_text || "Terima kasih atas penilaiannya.";
+      comment.className = "wmk-review-comment";
+      comment.textContent =
+        review.review_text || "Terima kasih atas penilaiannya.";
 
       const date = document.createElement("small");
+      date.className = "wmk-review-date";
       date.textContent = review.created_at
         ? new Date(review.created_at).toLocaleDateString("id-ID", {
             day: "numeric",
