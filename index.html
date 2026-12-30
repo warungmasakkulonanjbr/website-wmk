@@ -2614,7 +2614,10 @@ info.style.zIndex = "1";
     description.textContent = menu.description || "";
     let laukSelect = null;
 
-if (menu.name === "Nasi Lalapan") {
+if (
+  menu.name === "Nasi Lalapan" ||
+  menu.name === "Nasi Rames"
+) {
   laukSelect = document.createElement("select");
   laukSelect.className = "menu-option-select";
   laukSelect.innerHTML = `
@@ -2636,9 +2639,12 @@ if (menu.name === "Nasi Lalapan") {
     button.className = "add-btn";
     button.textContent = "+ Tambah";
     button.addEventListener("click", () => {
-  if (menu.name === "Nasi Lalapan") {
+  if (
+    menu.name === "Nasi Lalapan" ||
+    menu.name === "Nasi Rames"
+  ) {
     if (!laukSelect.value) {
-      alert("Silakan pilih lauk Nasi Lalapan terlebih dahulu.");
+      alert("Silakan pilih lauk " + menu.name + " terlebih dahulu.");
       return;
     }
 
@@ -2648,7 +2654,7 @@ if (menu.name === "Nasi Lalapan") {
 
   addToCart(menu.id);
 });
-
+    
     bottom.append(price, button);
 
 if (laukSelect) {
@@ -2888,10 +2894,14 @@ function addToCart(id, lauk = null) {
   const menu = menus.find(item => Number(item.id) === Number(id));
   if (!menu) return;
 
-  if (menu.name === "Nasi Lalapan" && !lauk) {
-    alert("Silakan pilih lauk terlebih dahulu.");
-    return;
-  }
+  if (
+  (menu.name === "Nasi Lalapan" ||
+   menu.name === "Nasi Rames") &&
+  !lauk
+) {
+  alert("Silakan pilih lauk " + menu.name + " terlebih dahulu.");
+  return;
+}
 
   // Buat ID berbeda untuk setiap pilihan lauk
   const cartId = lauk
@@ -3253,11 +3263,6 @@ async function trackOrder() {
 }
 
 /* CHECKOUT WHATSAPP */
-
-
-/* CHECKOUT WHATSAPP */
-
-
 
 async function checkout() {
   if (cart.length === 0) {
