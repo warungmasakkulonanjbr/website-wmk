@@ -411,6 +411,73 @@ button:disabled { opacity: .6; cursor: not-allowed; }
     <div id="loginMessage"></div>
   </section>
 
+  
+<!-- =====================================
+     PENDAFTARAN GOOGLE AUTHENTICATOR
+===================================== -->
+
+<section id="mfaSetupSection" class="card hidden">
+  <h2>Aktifkan Google Authenticator</h2>
+
+  <p>
+    Hubungkan akun Admin WMK dengan Google Authenticator
+    menggunakan QR Code berikut.
+  </p>
+
+  <div style="text-align:center; margin:20px 0;">
+    <img
+      id="mfaQrCode"
+      alt="QR Code Google Authenticator"
+      style="width:220px; max-width:100%; background:white; padding:12px; border-radius:8px;"
+    >
+  </div>
+
+  <label>Kode 6 Digit</label>
+  <input
+    type="text"
+    id="mfaSetupCode"
+    inputmode="numeric"
+    autocomplete="one-time-code"
+    maxlength="6"
+    placeholder="Masukkan kode dari aplikasi"
+  >
+
+  <button onclick="verifyMfaEnrollment()">
+    Aktifkan dan Verifikasi
+  </button>
+
+  <div id="mfaSetupMessage"></div>
+</section>
+
+<!-- =====================================
+     VERIFIKASI GOOGLE AUTHENTICATOR
+===================================== -->
+
+<section id="mfaVerifySection" class="card hidden">
+  <h2>Verifikasi Keamanan Admin</h2>
+
+  <p>
+    Masukkan kode 6 digit dari aplikasi Google Authenticator
+    untuk melanjutkan ke Dashboard WMK.
+  </p>
+
+  <label>Kode Google Authenticator</label>
+  <input
+    type="text"
+    id="mfaVerifyCode"
+    inputmode="numeric"
+    autocomplete="one-time-code"
+    maxlength="6"
+    placeholder="000000"
+  >
+
+  <button onclick="verifyMfaLogin()">
+    Verifikasi dan Masuk
+  </button>
+
+  <div id="mfaVerifyMessage"></div>
+</section>
+
   <!-- DASHBOARD -->
   <section id="dashboard" class="hidden">
 
@@ -1008,6 +1075,236 @@ const db = window.supabase.createClient(
 );
 
 const STORAGE_BUCKET = "wmk-menu-images";
+  
+// =====================================
+// GOOGLE AUTHENTICATOR - WMK ADMIN
+// =====================================
+
+let adminMfaFactorId = null;
+let adminMfaChallengeId = null;
+
+
+// =====================================
+// PENDAFTARAN GOOGLE AUTHENTICATOR
+// =====================================
+
+
+async function beginMfaEnrollment() {
+  const message = document.getElementById("mfaSetupMessage");
+
+  message.textContent = "Memeriksa akun admin...";
+
+  // Pastikan akun memang admin WMK.
+  const { data: isAdmin, error: adminError } =
+    await db.rpc("is_wmk_admin_identity");
+
+  if (adminError || isAdmin !== true) {
+    await db.auth.signOut();
+    showLogin();
+
+    document.getElementById("loginMessage").textContent =
+      "Akun ini tidak memiliki hak akses Admin WMK.";
+    return;
+  }
+
+  // Periksa faktor MFA yang sudah terdaftar.
+  const { data: factorsData, error: factorsError } =
+    await db.auth.mfa.listFactors();
+
+  if (factorsError) {
+    message.textContent =
+      "Gagal memeriksa Authenticator: " + factorsError.message;
+    return;
+  }
+
+  const existingFactors = factorsData?.totp || [];
+
+  // Jangan menghapus faktor yang sudah aktif.
+  const verifiedFactor = existingFactors.find(
+    factor => factor.status === "verified"
+  );
+
+  if (verifiedFactor) {
+    message.textContent =
+      "Google Authenticator sudah terdaftar. " +
+      "Silakan gunakan verifikasi login.";
+    return;
+  }
+
+  // Bersihkan faktor lama yang belum selesai diverifikasi.
+  const unverifiedFactors = existingFactors.filter(
+    factor => factor.status === "unverified"
+  );
+
+  for (const factor of unverifiedFactors) {
+    const { error: removeError } =
+      await db.auth.mfa.unenroll({
+        factorId: factor.id
+      });
+
+    if (removeError) {
+      message.textContent =
+        "Gagal membersihkan pendaftaran sebelumnya: " +
+        removeError.message;
+      return;
+    }
+  }
+
+  // Daftarkan faktor TOTP baru.
+  message.textContent = "Membuat QR Code Google Authenticator...";
+
+  const { data: enrollData, error: enrollError } =
+    await db.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "WMK Admin Google Authenticator"
+    });
+
+  if (enrollError) {
+    message.textContent =
+      "Gagal membuat QR Code: " + enrollError.message;
+    return;
+  }
+
+  adminMfaFactorId = enrollData.id;
+
+  // Buat challenge untuk verifikasi pertama.
+  const { data: challengeData, error: challengeError } =
+    await db.auth.mfa.challenge({
+      factorId: adminMfaFactorId
+    });
+
+  if (challengeError) {
+    message.textContent =
+      "Gagal membuat verifikasi: " + challengeError.message;
+    return;
+  }
+
+  adminMfaChallengeId = challengeData.id;
+
+  // Tampilkan QR Code.
+  document.getElementById("mfaQrCode").src =
+    enrollData.totp.qr_code;
+
+  document.getElementById("loginSection")
+    .classList.add("hidden");
+
+  document.getElementById("mfaVerifySection")
+    .classList.add("hidden");
+
+  document.getElementById("mfaSetupSection")
+    .classList.remove("hidden");
+
+  message.textContent =
+    "Pindai QR Code menggunakan Google Authenticator.";
+}
+
+// =====================================
+// VERIFIKASI PENDAFTARAN PERTAMA
+// =====================================
+
+async function verifyMfaEnrollment() {
+  const code =
+    document.getElementById("mfaSetupCode").value.trim();
+
+  const message =
+    document.getElementById("mfaSetupMessage");
+
+  if (!/^\d{6}$/.test(code)) {
+    message.textContent =
+      "Masukkan kode yang terdiri dari 6 digit.";
+    return;
+  }
+
+  if (!adminMfaFactorId || !adminMfaChallengeId) {
+    message.textContent =
+      "Sesi pendaftaran tidak valid. Silakan ulangi proses login.";
+    return;
+  }
+
+  message.textContent = "Memverifikasi Google Authenticator...";
+
+  const { error } = await db.auth.mfa.verify({
+    factorId: adminMfaFactorId,
+    challengeId: adminMfaChallengeId,
+    code
+  });
+
+  if (error) {
+    message.textContent =
+      "Verifikasi gagal: " + error.message;
+    return;
+  }
+
+  adminMfaFactorId = null;
+  adminMfaChallengeId = null;
+
+  document.getElementById("mfaSetupCode").value = "";
+
+  message.textContent =
+    "Google Authenticator berhasil diaktifkan.";
+
+  await checkAdmin();
+}
+
+
+// =====================================
+// VERIFIKASI LOGIN GOOGLE AUTHENTICATOR
+// =====================================
+
+async function verifyMfaLogin() {
+  const code =
+    document.getElementById("mfaVerifyCode").value.trim();
+
+  const message =
+    document.getElementById("mfaVerifyMessage");
+
+  if (!/^\d{6}$/.test(code)) {
+    message.textContent =
+      "Masukkan kode Google Authenticator sebanyak 6 digit.";
+    return;
+  }
+
+  if (!adminMfaFactorId || !adminMfaChallengeId) {
+    message.textContent =
+      "Sesi verifikasi tidak valid. Silakan ulangi login.";
+    return;
+  }
+
+  message.textContent = "Memverifikasi kode keamanan...";
+
+  const { error } = await db.auth.mfa.verify({
+    factorId: adminMfaFactorId,
+    challengeId: adminMfaChallengeId,
+    code
+  });
+
+  if (error) {
+    message.textContent =
+      "Verifikasi gagal: " + error.message;
+    return;
+  }
+
+  const { data: aalData, error: aalError } =
+    await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
+  if (aalError || aalData.currentLevel !== "aal2") {
+    message.textContent =
+      "Verifikasi belum menghasilkan sesi keamanan AAL2.";
+    return;
+  }
+
+  adminMfaFactorId = null;
+  adminMfaChallengeId = null;
+
+  document.getElementById("mfaVerifyCode").value = "";
+
+  document.getElementById("mfaVerifySection")
+    .classList.add("hidden");
+
+  message.textContent = "Verifikasi berhasil.";
+
+  await checkAdmin();
+}
 
 // =====================================
 // LOGIN ADMIN
@@ -1105,14 +1402,105 @@ async function login() {
     return;
   }
 
-  await checkAdmin();
+  await continueAdminMfaLogin();
+}
+
+  
+async function continueAdminMfaLogin() {
+  // Pastikan akun merupakan admin WMK.
+  const { data: isAdmin, error: adminError } =
+    await db.rpc("is_wmk_admin_identity");
+
+  if (adminError || isAdmin !== true) {
+    await db.auth.signOut();
+    showLogin();
+
+    document.getElementById("loginMessage").textContent =
+      "Akun ini tidak memiliki hak akses Admin WMK.";
+    return;
+  }
+
+  // Periksa status autentikasi.
+  const { data: aalData, error: aalError } =
+    await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
+  if (aalError) {
+    document.getElementById("loginMessage").textContent =
+      "Gagal memeriksa keamanan login: " + aalError.message;
+    return;
+  }
+
+  // Jika sesi sudah AAL2, langsung lanjut.
+  if (aalData.currentLevel === "aal2") {
+    await checkAdmin();
+    return;
+  }
+
+  // Periksa faktor TOTP.
+  const { data: factorsData, error: factorsError } =
+    await db.auth.mfa.listFactors();
+
+  if (factorsError) {
+    document.getElementById("loginMessage").textContent =
+      "Gagal memeriksa Google Authenticator: " +
+      factorsError.message;
+    return;
+  }
+
+  const verifiedFactor = (factorsData?.totp || [])
+    .find(factor => factor.status === "verified");
+
+  // Belum ada Authenticator yang terverifikasi.
+  if (!verifiedFactor) {
+    await beginMfaEnrollment();
+    return;
+  }
+
+  // Siapkan verifikasi login.
+  adminMfaFactorId = verifiedFactor.id;
+
+  const { data: challengeData, error: challengeError } =
+    await db.auth.mfa.challenge({
+      factorId: adminMfaFactorId
+    });
+
+  if (challengeError) {
+    document.getElementById("loginMessage").textContent =
+      "Gagal memulai verifikasi: " + challengeError.message;
+    return;
+  }
+
+  adminMfaChallengeId = challengeData.id;
+
+  document.getElementById("loginSection")
+    .classList.add("hidden");
+
+  document.getElementById("mfaSetupSection")
+    .classList.add("hidden");
+
+  document.getElementById("mfaVerifySection")
+    .classList.remove("hidden");
+
+  document.getElementById("mfaVerifyMessage").textContent =
+    "Masukkan kode dari Google Authenticator.";
 }
 
 async function checkAdmin() {
   const { data: { user } } = await db.auth.getUser();
 
-  if (!user) {
+    if (!user) {
     showLogin();
+    return;
+  }
+
+  const { data: aalData, error: aalError } =
+    await db.auth.mfa.getAuthenticatorAssuranceLevel();
+
+  if (aalError || aalData.currentLevel !== "aal2") {
+    document.getElementById("dashboard").classList.add("hidden");
+    document.getElementById("logoutBtn").classList.add("hidden");
+
+    await continueAdminMfaLogin();
     return;
   }
 
@@ -3109,6 +3497,7 @@ async function rejectCateringPurchase(
   }
 }
 
+
 // =====================================
 // PERIKSA SESI LOGIN
 // =====================================
@@ -3116,10 +3505,38 @@ async function rejectCateringPurchase(
 db.auth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT" || !session) {
     showLogin();
+
+    document.getElementById("mfaSetupSection")
+      .classList.add("hidden");
+
+    document.getElementById("mfaVerifySection")
+      .classList.add("hidden");
   }
 });
 
-  
+
+// =====================================
+// PEMERIKSAAN SESI SAAT HALAMAN DIBUKA
+// =====================================
+
+async function initializeAdminSession() {
+  const {
+    data: { session },
+    error
+  } = await db.auth.getSession();
+
+  if (error || !session) {
+    showLogin();
+    return;
+  }
+
+  await continueAdminMfaLogin();
+}
+
+
+// Jalankan pemeriksaan awal setelah halaman siap.
+initializeAdminSession();
+
 // =============================================
 // PENGELOLAAN PENGUMUMAN WMK
 // =============================================
@@ -4058,7 +4475,6 @@ if (menuImagePositionYControl) {
 
 // =====================================
 initializeAdminDropdowns();
-checkAdmin();
 </script>
 
 </body>
