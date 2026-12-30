@@ -1,0 +1,480 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#641b20">
+  <meta name="description" content="Seluruh testimoni pelanggan Warung Masak Kulonan.">
+  <title>Testimoni Pelanggan | Warung Masak Kulonan</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --maroon: #641b20;
+      --maroon-dark: #421216;
+      --yellow: #f5ca45;
+      --cream: #fff8ed;
+      --white: #ffffff;
+      --black: #241d1b;
+      --gray: #817975;
+      --border: #eadfd2;
+      --surface: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--cream);
+      color: var(--black);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    header {
+      background: var(--maroon);
+      color: white;
+      padding: 22px 5%;
+      text-align: center;
+    }
+
+    header h1 {
+      color: var(--yellow);
+      margin: 0 0 8px;
+      font-size: 25px;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 13px;
+      color: #f4e5dc;
+    }
+
+    .container {
+      width: 90%;
+      max-width: 1100px;
+      margin: 40px auto;
+    }
+
+    .heading {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .heading span {
+      color: var(--maroon);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    .heading h2 {
+      color: var(--maroon);
+      margin: 10px 0;
+      font-size: 28px;
+    }
+
+    .heading p {
+      color: var(--gray);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .review-summary {
+      text-align: center;
+      margin-bottom: 25px;
+      color: var(--gray);
+      font-size: 13px;
+    }
+
+    .review-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .review-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 20px;
+      box-shadow: 0 5px 18px rgba(65, 25, 20, .05);
+      min-width: 0;
+    }
+
+    .review-name {
+      color: var(--maroon);
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 9px;
+      overflow-wrap: anywhere;
+    }
+
+    .review-stars {
+      color: #d69b00;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+
+    .review-comment {
+      color: #514744;
+      font-size: 13px;
+      line-height: 1.7;
+      overflow-wrap: anywhere;
+      margin: 0 0 14px;
+    }
+
+    .review-date {
+      color: var(--gray);
+      font-size: 11px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 35px 15px;
+      color: var(--gray);
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+
+    .pagination button {
+      border: none;
+      border-radius: 7px;
+      padding: 11px 17px;
+      background: var(--maroon);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pagination button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    #pageInfo {
+      color: var(--maroon);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .back-link {
+      display: block;
+      width: fit-content;
+      margin: 25px auto 45px;
+      padding: 13px 20px;
+      border-radius: 8px;
+      background: var(--yellow);
+      color: var(--maroon-dark);
+      font-weight: 800;
+      font-size: 13px;
+      text-decoration: none;
+    }
+
+    footer {
+      background: var(--maroon-dark);
+      color: white;
+      text-align: center;
+      padding: 22px 10px;
+      font-size: 12px;
+    }
+
+    @media (max-width: 650px) {
+      .review-list {
+        grid-template-columns: 1fr;
+      }
+
+      .container {
+        margin-top: 28px;
+      }
+
+      .heading h2 {
+        font-size: 23px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Warung Masak Kulonan</h1>
+    <p>Rasa Kulonan, Kaya ing Omah</p>
+  </header>
+
+  <main class="container">
+
+    <section class="heading">
+      <span>TESTIMONI PELANGGAN</span>
+      <h2>Apa Kata Mereka?</h2>
+      <p>
+        Terima kasih kepada seluruh pelanggan
+        yang telah berbagi pengalaman bersama WMK.
+      </p>
+    </section>
+
+    <div id="reviewSummary" class="review-summary">
+      Memuat testimoni pelanggan...
+    </div>
+
+    <section
+      id="reviewList"
+      class="review-list"
+      aria-live="polite"
+    >
+      <div class="empty-state">
+        Memuat testimoni pelanggan...
+      </div>
+    </section>
+
+    <nav class="pagination" aria-label="Navigasi halaman testimoni">
+      <button id="prevPage" type="button" disabled>
+        ← Sebelumnya
+      </button>
+
+      <span id="pageInfo">Halaman 1</span>
+
+      <button id="nextPage" type="button" disabled>
+        Berikutnya →
+      </button>
+    </nav>
+
+    <a href="index.html#review-pelanggan" class="back-link">
+      ← Kembali ke Halaman Utama
+    </a>
+
+  </main>
+
+  <footer>
+    © Warung Masak Kulonan
+    <br>
+    Rasa Kulonan, Kaya ing Omah
+  </footer>
+
+  <script>
+    // =====================================
+    // KONEKSI SUPABASE WMK
+    // Menggunakan project dan key yang sama
+    // dengan index.html
+    // =====================================
+
+    const SUPABASE_URL =
+      "https://yzpjvhwnqcjomphrlryw.supabase.co";
+
+    const SUPABASE_KEY =
+      "sb_publishable_jSDps8bTIPnqf_HdRjtPCQ_sFqEKM9m";
+
+    const wmkClient = window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY
+    );
+
+    // =====================================
+    // PENGATURAN PAGINATION
+    // =====================================
+
+    const REVIEWS_PER_PAGE = 10;
+
+    let allReviews = [];
+    let currentPage = 1;
+
+    const reviewList = document.getElementById("reviewList");
+    const reviewSummary = document.getElementById("reviewSummary");
+    const pageInfo = document.getElementById("pageInfo");
+    const prevButton = document.getElementById("prevPage");
+    const nextButton = document.getElementById("nextPage");
+
+    // =====================================
+    // FORMAT TANGGAL
+    // =====================================
+
+    function formatReviewDate(value) {
+      if (!value) return "";
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) return "";
+
+      return date.toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric"
+      });
+    }
+
+    // =====================================
+    // TAMPILKAN TESTIMONI
+    // =====================================
+
+    function renderReviews() {
+      reviewList.replaceChildren();
+
+      const totalPages = Math.ceil(
+        allReviews.length / REVIEWS_PER_PAGE
+      );
+
+      const startIndex =
+        (currentPage - 1) * REVIEWS_PER_PAGE;
+
+      const pageReviews = allReviews.slice(
+        startIndex,
+        startIndex + REVIEWS_PER_PAGE
+      );
+
+      if (pageReviews.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent =
+          "Belum ada testimoni pelanggan yang dipublikasikan.";
+
+        reviewList.appendChild(empty);
+      }
+
+      pageReviews.forEach(review => {
+        const card = document.createElement("article");
+        card.className = "review-card";
+
+        const name = document.createElement("h3");
+        name.className = "review-name";
+        name.textContent =
+          review.display_name || "Pelanggan WMK";
+
+        const stars = document.createElement("div");
+        stars.className = "review-stars";
+
+        const rating = Math.max(
+          0,
+          Math.min(5, Number(review.rating) || 0)
+        );
+
+        stars.textContent =
+          "⭐".repeat(rating) +
+          "☆".repeat(5 - rating);
+
+        const comment = document.createElement("p");
+        comment.className = "review-comment";
+        comment.textContent =
+          review.review_text ||
+          "Terima kasih atas penilaiannya.";
+
+        const date = document.createElement("small");
+        date.className = "review-date";
+        date.textContent = formatReviewDate(review.created_at);
+
+        card.append(name, stars, comment, date);
+        reviewList.appendChild(card);
+      });
+
+      pageInfo.textContent =
+        `Halaman ${currentPage} dari ${Math.max(totalPages, 1)}`;
+
+      prevButton.disabled = currentPage <= 1;
+      nextButton.disabled =
+        currentPage >= totalPages;
+    }
+
+    // =====================================
+    // MUAT SEMUA TESTIMONI PUBLIK
+    // =====================================
+
+    async function loadAllReviews() {
+      reviewSummary.textContent =
+        "Memuat testimoni pelanggan...";
+
+      try {
+        const { data, error } = await wmkClient.rpc(
+          "get_wmk_public_reviews"
+        );
+
+        if (error) throw error;
+
+        allReviews = Array.isArray(data) ? data : [];
+
+        currentPage = 1;
+
+        reviewSummary.textContent =
+          `Menampilkan ${allReviews.length} testimoni yang telah disetujui.`;
+
+        renderReviews();
+
+      } catch (error) {
+        console.error(
+          "Gagal memuat testimoni:",
+          error
+        );
+
+        reviewSummary.textContent =
+          "Testimoni belum berhasil dimuat.";
+
+        reviewList.replaceChildren();
+
+        const message = document.createElement("div");
+        message.className = "empty-state";
+        message.textContent =
+          "Terjadi kesalahan saat mengambil testimoni. Silakan coba muat ulang halaman.";
+
+        reviewList.appendChild(message);
+
+        pageInfo.textContent = "Halaman 1";
+        prevButton.disabled = true;
+        nextButton.disabled = true;
+      }
+    }
+
+    // =====================================
+    // TOMBOL HALAMAN SEBELUMNYA
+    // =====================================
+
+    prevButton.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderReviews();
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
+      }
+    });
+
+    // =====================================
+    // TOMBOL HALAMAN BERIKUTNYA
+    // =====================================
+
+    nextButton.addEventListener("click", () => {
+      const totalPages = Math.ceil(
+        allReviews.length / REVIEWS_PER_PAGE
+      );
+
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderReviews();
+        window.scrollTo({
+          top: 0,
+          behavior: "smooth"
+        });
+      }
+    });
+
+    // =====================================
+    // JALANKAN PEMUATAN
+    // =====================================
+
+    loadAllReviews();
+  </script>
+
+</body>
+</html>
